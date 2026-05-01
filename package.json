@@ -1,12 +1,12 @@
 {
   "private": true,
-  "name": "poppedcorn",
-  "version": "2.0.3",
+  "name": "popcorn-game",
+  "version": "2.0.1",
   "license": "BSD-3-Clause",
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "dev": "devvit playtest",
+    "dev": "devvit playtest --verbose",
     "deploy": "devvit upload",
     "type-check": "tsc --build"
   },
@@ -14,24 +14,24 @@
     "node": ">=22.2.0"
   },
   "dependencies": {
-    "@devvit/start": "0.12.12",
-    "@devvit/web": "0.12.12",
-    "@hono/node-server": "^1.19.9",
-    "clsx": "2.1.1",
-    "hono": "4.11.7",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "tailwind-merge": "3.4.0"
+    "@devvit/start": "0.12.21",
+    "@devvit/web": "0.12.21",
+    "@hono/node-server": "latest",
+    "clsx": "latest",
+    "hono": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "tailwind-merge": "latest"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "4.1.18",
-    "@types/node": "^22.19.7",
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "5.1.2",
-    "devvit": "0.12.12",
-    "tailwindcss": "4.1.18",
-    "typescript": "5.9.3",
-    "vite": "7.3.2"
+    "@tailwindcss/vite": "latest",
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@vitejs/plugin-react": "latest",
+    "devvit": "0.12.21",
+    "tailwindcss": "latest",
+    "typescript": "latest",
+    "vite": "latest"
   }
 }

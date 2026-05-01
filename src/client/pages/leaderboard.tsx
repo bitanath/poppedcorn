@@ -3,7 +3,7 @@ import { PixelText } from '../fonts/PixelText';
 import type { Leader } from '../../shared/types';
 
 interface LeaderboardProps {
-  setPage: (page: 'cover' | 'game' | 'leaderboard' | 'preferences') => void;
+  setPage: (page: 'cover' | 'leaderboard') => void;
 }
 
 export function Leaderboard({ setPage }: LeaderboardProps) {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "poppedcorn",
+  "name": "popcorn-game",
   "dev": {
     "subreddit": "poppedcorn"
   },
@@ -19,14 +19,18 @@
     "entry": "index.cjs"
   },
   "permissions": {
-    "http": { "enable": true },
+    "http": {
+      "enable": true
+    },
     "redis": true,
-    "reddit": { "enable": true }
+    "reddit": {
+      "enable": true
+    }
   },
   "menu": {
     "items": [
       {
-        "label": "Add Poppedcorn to Subreddit",
+        "label": "Add Game to Subreddit",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/add-to-subreddit"
