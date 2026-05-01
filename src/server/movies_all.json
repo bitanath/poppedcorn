@@ -1,0 +1,11 @@
+[
+  {
+    "name": "Jaws",
+    "hash": "abc123",
+    "description": "A giant man-eating great white shark attacks the residents of a fictional Amity Island...",
+    "embedding": "[0.1, 0.2, ...]",
+    "funfact": "The mechanical shark frequently malfunctioned during filming.",
+    "similar": ["Jaws 2", "Jaws 3-D"],
+    "emoji": ["🦈", "🌊", "🚤", "😱"]
+  }
+]

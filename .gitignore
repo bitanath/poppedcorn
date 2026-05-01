@@ -1,17 +1,16 @@
-.yarn
 .DS_Store
+node_modules/
+dist/
 *.log
-
-__pycache__
-venv
-venv/**
-
-models
-logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-node_modules
-package-lock.json
 
-.ipynb
+# Python
+__pycache__/
+venv/
+venv/**
+
+# Devvit
+.env
+assets/**
