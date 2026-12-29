@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 
 export interface PixelFrameProps {
   children?: ReactNode;
@@ -98,6 +98,63 @@ export function PixelFrame(props: PixelFrameProps) {
       >
         {props.children}
       </div>
+    </div>
+  );
+}
+
+const CABINET_TOP_BULBS = 12;
+const CABINET_SIDE_BULBS = 4;
+const CABINET_HALF_BULBS = CABINET_TOP_BULBS + CABINET_SIDE_BULBS;
+const CABINET_STEP_SECONDS = 0.12;
+const CABINET_CYCLE_SECONDS = CABINET_HALF_BULBS * CABINET_STEP_SECONDS;
+
+function CabinetBulb({ slot }: { slot: number }) {
+  return (
+    <span
+      className="pc-cabinet-bulb"
+      style={{
+        animationDelay: `-${(slot * CABINET_STEP_SECONDS).toFixed(2)}s`,
+        animationDuration: `${CABINET_CYCLE_SECONDS.toFixed(2)}s`,
+      }}
+    />
+  );
+}
+
+export interface CabinetFrameProps extends HTMLAttributes<HTMLDivElement> {
+  children?: ReactNode;
+}
+
+/**
+ * Shared dark-red cabinet frame with 12 top/bottom and 4 left/right round
+ * bulbs. Opposite pairs light together and rotate around the perimeter.
+ */
+export function CabinetFrame({ children, className, ...rest }: CabinetFrameProps) {
+  return (
+    <div className={`pc-cabinet-frame${className ? ` ${className}` : ''}`} {...rest}>
+      <div className="pc-cabinet-lights pc-cabinet-lights-top" aria-hidden="true">
+        {Array.from({ length: CABINET_TOP_BULBS }, (_, index) => (
+          <CabinetBulb key={`t${index}`} slot={index} />
+        ))}
+      </div>
+      <div className="pc-cabinet-lights pc-cabinet-lights-right" aria-hidden="true">
+        {Array.from({ length: CABINET_SIDE_BULBS }, (_, index) => (
+          <CabinetBulb key={`r${index}`} slot={CABINET_TOP_BULBS + index} />
+        ))}
+      </div>
+      <div className="pc-cabinet-lights pc-cabinet-lights-bottom" aria-hidden="true">
+        {Array.from({ length: CABINET_TOP_BULBS }, (_, index) => (
+          <CabinetBulb key={`b${index}`} slot={CABINET_TOP_BULBS - 1 - index} />
+        ))}
+      </div>
+      <div className="pc-cabinet-lights pc-cabinet-lights-left" aria-hidden="true">
+        {Array.from({ length: CABINET_SIDE_BULBS }, (_, index) => (
+          <CabinetBulb
+            key={`l${index}`}
+            slot={CABINET_TOP_BULBS + (CABINET_SIDE_BULBS - 1 - index)}
+          />
+        ))}
+      </div>
+      {children}
     </div>
   );
 }

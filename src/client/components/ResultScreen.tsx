@@ -1,8 +1,8 @@
 import type { SubmitResponse } from '../../shared/api';
 import {
+  CabinetFrame,
   HStack,
   PixelButton,
-  PixelFrame,
   PixelImage,
   PixelLink,
   PixelPanel,
@@ -59,16 +59,24 @@ export function ResultScreen(props: ResultScreenProps) {
       {correct && solution ? (
         <PixelPanel tone="dark" padding="medium" fullWidth>
           <VStack gap="small" alignment="center middle" width="100%">
-            <PixelFrame animated width="100%" innerStyle={{ padding: 0, background: '#000' }}>
-              <PixelImage
-                src={solution.pixellated}
-                alt={solution.name}
-                width="100%"
-                height="100%"
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                pixelated
-              />
-            </PixelFrame>
+            <CabinetFrame className="pc-result-frame">
+              <div className="pc-result-window">
+                <PixelImage
+                  src={solution.pixellated}
+                  alt={solution.name}
+                  width="100%"
+                  height="100%"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    transform: 'scale(1.25)',
+                    transformOrigin: 'center',
+                  }}
+                  pixelated
+                />
+              </div>
+            </CabinetFrame>
             <PixelText size={1} color={palette.gold}>
               THE MOVIE WAS
             </PixelText>

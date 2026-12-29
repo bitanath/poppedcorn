@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { context, requestExpandedMode } from '@devvit/web/client';
 import type { MouseEvent } from 'react';
 import gsap from 'gsap';
-import { PixelButton, PixelParagraph, VStack, assetUrls } from '../ui';
+import { CabinetFrame, PixelButton, PixelParagraph, VStack, assetUrls } from '../ui';
 
 interface DailyPostData {
   dailyPost?: boolean | undefined;
@@ -15,11 +15,6 @@ interface DailyPostData {
 const REEL_ITEM_HEIGHT = 59;
 const REEL_COPIES = 3;
 const SPIN_LOOPS = 2;
-const BULB_COUNT = 8;
-const SIDE_BULB_COUNT = 4;
-const HALF_BULBS = BULB_COUNT + SIDE_BULB_COUNT;
-const BULB_STEP_SECONDS = 0.16;
-const BULB_CYCLE_SECONDS = HALF_BULBS * BULB_STEP_SECONDS;
 
 function readDailyPostData(): DailyPostData {
   const raw = context.postData as Record<string, unknown> | undefined;
@@ -109,31 +104,12 @@ function SlotMachine({ emojis }: { emojis: string[] }) {
 
   if (emojis.length === 0) return null;
 
-  const renderBulb = (key: string, slot: number) => (
-    <span
-      key={key}
-      className="pc-slot-bulb"
-      style={{
-        animationDelay: `-${(slot * BULB_STEP_SECONDS).toFixed(2)}s`,
-        animationDuration: `${BULB_CYCLE_SECONDS.toFixed(2)}s`,
-      }}
-    />
-  );
-
   return (
-    <div
+    <CabinetFrame
       className="pc-slot-machine"
       role="img"
       aria-label={`Emoji hints: ${emojis.join(' ')}`}
     >
-      <div className="pc-slot-lights pc-slot-lights-top" aria-hidden="true">
-        {Array.from({ length: BULB_COUNT }, (_, index) => renderBulb(`t${index}`, index))}
-      </div>
-      <div className="pc-slot-lights pc-slot-lights-right" aria-hidden="true">
-        {Array.from({ length: SIDE_BULB_COUNT }, (_, index) =>
-          renderBulb(`r${index}`, BULB_COUNT + index)
-        )}
-      </div>
       <div className="pc-slot-reels" aria-hidden="true">
         {emojis.map((_, reelIndex) => (
           <div key={reelIndex} className="pc-slot-reel">
@@ -152,17 +128,7 @@ function SlotMachine({ emojis }: { emojis: string[] }) {
           </div>
         ))}
       </div>
-      <div className="pc-slot-lights pc-slot-lights-bottom" aria-hidden="true">
-        {Array.from({ length: BULB_COUNT }, (_, index) =>
-          renderBulb(`b${index}`, BULB_COUNT - 1 - index)
-        )}
-      </div>
-      <div className="pc-slot-lights pc-slot-lights-left" aria-hidden="true">
-        {Array.from({ length: SIDE_BULB_COUNT }, (_, index) =>
-          renderBulb(`l${index}`, BULB_COUNT + (SIDE_BULB_COUNT - 1 - index))
-        )}
-      </div>
-    </div>
+    </CabinetFrame>
   );
 }
 
