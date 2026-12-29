@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
@@ -7,7 +7,7 @@ import { POWERUP_BONUS_MS } from '../../shared/api';
 import { cva } from '../styled-system/css';
 import { gameApi } from '../api';
 import { PosterGrid } from './PosterGrid';
-import type { GridClickOrigin, GridHighlight } from './PosterGrid';
+import type { GridClickOrigin, GridHighlightColor } from './PosterGrid';
 import { PowerupPopup } from './PowerupPopup';
 import { RoundTimer } from './RoundTimer';
 import {
@@ -22,6 +22,7 @@ import {
   Spacer,
   VStack,
   palette,
+  pixelTextWidth,
 } from '../ui';
 
 interface GameScreenProps {
@@ -65,6 +66,117 @@ const powerupBtnStyles = cva({
   },
 });
 
+interface HintLayout {
+  size: number;
+  gap: number;
+  lines: string[][];
+}
+
+function wrapHintWords(text: string, size: number, maxWidth: number): string[][] | null {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const spaceWidth = 7 * size;
+  const lines: string[][] = [];
+  let current: string[] = [];
+  let currentWidth = 0;
+
+  for (const word of words) {
+    const wordWidth = pixelTextWidth(word, size);
+    if (wordWidth > maxWidth) return null;
+    if (current.length > 0 && currentWidth + spaceWidth + wordWidth > maxWidth) {
+      lines.push(current);
+      current = [word];
+      currentWidth = wordWidth;
+    } else {
+      currentWidth += (current.length > 0 ? spaceWidth : 0) + wordWidth;
+      current.push(word);
+    }
+  }
+  if (current.length > 0) lines.push(current);
+  return lines;
+}
+
+/**
+ * Fits a hint inside the frame's measured inner box: picks the largest pixel
+ * size whose wrapped lines fit both width and height, then justifies every
+ * multi-word line edge-to-edge inside the padded content area.
+ */
+function HintClue({ text }: { text: string }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      setBox((prev) =>
+        Math.abs(prev.width - rect.width) < 0.5 && Math.abs(prev.height - rect.height) < 0.5
+          ? prev
+          : { width: rect.width, height: rect.height }
+      );
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const layout = useMemo<HintLayout | null>(() => {
+    if (box.width <= 8 || box.height <= 8) return null;
+    const maxWidth = box.width - 2;
+    const maxHeight = box.height - 2;
+    const sizes = [4, 3, 2, 1];
+    for (const size of sizes) {
+      const gap = size === 4 ? 6 : size === 3 ? 4 : size === 2 ? 3 : 2;
+      const lines = wrapHintWords(text, size, maxWidth);
+      if (!lines || lines.length === 0) continue;
+      const lineHeight = 7 * size;
+      const totalHeight = lines.length * lineHeight + (lines.length - 1) * gap;
+      if (totalHeight <= maxHeight) return { size, gap, lines };
+    }
+    const lines = wrapHintWords(text, 1, maxWidth);
+    if (!lines || lines.length === 0) return null;
+    return { size: 1, gap: 2, lines };
+  }, [box.width, box.height, text]);
+
+  return (
+    <div
+      ref={boxRef}
+      style={{
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        gap: layout?.gap ?? 0,
+        overflow: 'hidden',
+      }}
+    >
+      {layout?.lines.map((line, lineIndex) => (
+        <div
+          key={lineIndex}
+          style={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: line.length > 1 ? 'space-between' : 'center',
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+          }}
+        >
+          {line.map((word, wordIndex) => (
+            <PixelText key={wordIndex} size={layout.size} color="#3a0a0a">
+              {word}
+            </PixelText>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function GameScreen(props: GameScreenProps) {
   const { initialRound, loggedIn, onFinish, onSkip, onPowerups, onHome, onLeaderboard, onLogin } =
     props;
@@ -73,7 +185,7 @@ export function GameScreen(props: GameScreenProps) {
   const [round, setRound] = useState<RoundData>(initialRound);
   const [typed, setTyped] = useState('');
   const [usedCells, setUsedCells] = useState<Set<number>>(new Set());
-  const [highlight, setHighlight] = useState<GridHighlight | null>(null);
+  const [highlights, setHighlights] = useState<Record<number, GridHighlightColor>>({});
   const [clueRevealed, setClueRevealed] = useState(false);
   const [clueText, setClueText] = useState<string | null>(null);
   const [overlay, setOverlay] = useState<{ kind: 'hint' | 'time' } | null>(null);
@@ -217,7 +329,6 @@ export function GameScreen(props: GameScreenProps) {
     if (usedCellsRef.current.has(index)) return;
     const letter = lettersRef.current[index] ?? '';
     if (!letter) return;
-    setHighlight(null);
     setBusyBoth(true);
     try {
       const res = await gameApi.letter(roundId, letter);
@@ -237,9 +348,9 @@ export function GameScreen(props: GameScreenProps) {
           usedCellsRef.current = next;
           return next;
         });
-        setHighlight({ cell: index, color: 'green' });
+        setHighlights((prev) => ({ ...prev, [index]: 'green' }));
       } else {
-        setHighlight({ cell: index, color: 'red' });
+        setHighlights((prev) => ({ ...prev, [index]: 'red' }));
         revealingRef.current = true;
         setRevealing(true);
         setRevealRequest({ index, id: Date.now() + Math.random() });
@@ -461,7 +572,7 @@ export function GameScreen(props: GameScreenProps) {
             <div
               key={`${wordIndex}-${charIndex}`}
               style={{
-                width: 22,
+                width: 20,
                 height: 32,
                 display: 'flex',
                 alignItems: 'center',
@@ -489,6 +600,7 @@ export function GameScreen(props: GameScreenProps) {
           style={{
             display: 'inline-flex',
             alignItems: 'center',
+            columnGap: 4,
             flexWrap: 'nowrap',
             flexShrink: 0,
             whiteSpace: 'nowrap',
@@ -514,9 +626,6 @@ export function GameScreen(props: GameScreenProps) {
     </div>
   );
 
-  const clueLength = clueText?.length ?? 0;
-  const clueSize = clueLength <= 55 ? 4 : clueLength <= 112 ? 3 : 2;
-  const clueLineGap = clueSize === 4 ? 5 : clueSize === 3 ? 2 : 4;
   const controlsDisabled = busy || revealing || celebrating || timerPaused;
 
   return (
@@ -557,7 +666,7 @@ export function GameScreen(props: GameScreenProps) {
             poster={round.poster}
             answer={initialRound.answer}
             seed={roundId}
-            highlight={highlight}
+            highlights={highlights}
             usedCells={usedCells}
             blocked={controlsDisabled}
             revealRequest={revealRequest}
@@ -579,15 +688,13 @@ export function GameScreen(props: GameScreenProps) {
               }}
             >
               <div style={{ position: 'relative', width: '95%' }}>
-                <PixelFrame animated width="100%">
-                  <VStack gap="xsmall" alignment="center middle" width="100%">
-                    <PixelParagraph
-                      text={clueText}
-                      size={clueSize}
-                      color="#3a0a0a"
-                      align="center"
-                      lineGap={clueLineGap}
-                    />
+                <PixelFrame
+                  animated
+                  width="100%"
+                  innerStyle={{ padding: '16px 10px 8px' }}
+                >
+                  <VStack width="100%" height="100%" alignment="center middle" style={{ minHeight: 0 }}>
+                    <HintClue text={clueText} />
                   </VStack>
                 </PixelFrame>
                 <button

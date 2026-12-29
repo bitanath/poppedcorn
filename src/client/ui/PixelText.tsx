@@ -123,6 +123,22 @@ function glyphFor(char: string): Glyph {
   return RAW_GLYPHS[char] ?? RAW_GLYPHS['?']!;
 }
 
+/** Measured pixel width of a single-line PixelText string at a given size. */
+export function pixelTextWidth(text: string, size = 1): number {
+  let xOffset = 0;
+  let width = 0;
+  for (const character of normalizeText(text)) {
+    if (character === ' ') {
+      xOffset += 6 + GLYPH_GAP;
+      continue;
+    }
+    const glyph = glyphFor(character);
+    xOffset += glyph.width + GLYPH_GAP;
+    width = xOffset;
+  }
+  return Math.max(0, width - GLYPH_GAP) * size;
+}
+
 export interface PixelTextProps {
   children: string | number;
   size?: number;

@@ -4,10 +4,7 @@ import gsap from 'gsap';
 import { GRID_CELLS, GRID_SIZE, createGridLayout } from '../grid';
 import { PixelText } from '../ui';
 
-export interface GridHighlight {
-  cell: number;
-  color: 'green' | 'red';
-}
+export type GridHighlightColor = 'green' | 'red';
 
 export interface GridClickOrigin {
   x: number;
@@ -54,7 +51,7 @@ interface GridCellProps {
   pureBlack: boolean;
   light: boolean;
   used: boolean;
-  highlight: 'green' | 'red' | null;
+  highlight: GridHighlightColor | null;
   onPress: (index: number) => void;
 }
 
@@ -68,18 +65,21 @@ const GridCell = memo(function GridCell({
   onPress,
 }: GridCellProps) {
   const blank = letter === '';
+  const fallbackLetter = !pureBlack && !blank;
   const col = index % GRID_SIZE;
   const row = Math.floor(index / GRID_SIZE);
   const denom = GRID_SIZE - 1;
   const backgroundPosition = `${(col / denom) * 100}% ${(row / denom) * 100}%`;
 
   let background = '#000000';
-  let color = pureBlack ? '#ffffff' : light ? '#000000' : '#ffffff';
-  let textShadow = pureBlack
-    ? '0 1px 0 rgba(0,0,0,0.7)'
-    : light
-      ? '0 1px 0 rgba(255,255,255,0.45)'
-      : '0 1px 0 rgba(0,0,0,0.7)';
+  let color = fallbackLetter ? '#ffffff' : pureBlack ? '#ffffff' : light ? '#000000' : '#ffffff';
+  let textShadow = fallbackLetter
+    ? '0 1px 0 rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,0.9)'
+    : pureBlack
+      ? '0 1px 0 rgba(0,0,0,0.7)'
+      : light
+        ? '0 1px 0 rgba(255,255,255,0.45)'
+        : '0 1px 0 rgba(0,0,0,0.7)';
 
   if (used) {
     background = '#14532d';
@@ -98,6 +98,7 @@ const GridCell = memo(function GridCell({
       className={
         'pc-grid-cell' +
         (pureBlack ? ' pc-grid-cell-pure' : '') +
+        (fallbackLetter ? ' pc-grid-cell-fallback' : '') +
         (blank ? ' pc-grid-cell-blank' : '') +
         (used ? ' pc-grid-cell-used' : '') +
         (highlight ? ' pc-grid-cell-highlight' : '')
@@ -121,7 +122,7 @@ interface PosterGridProps {
   poster: string;
   answer: string;
   seed: string;
-  highlight: GridHighlight | null;
+  highlights: Record<number, GridHighlightColor>;
   usedCells: Set<number>;
   blocked: boolean;
   revealRequest: { index: number; id: number } | null;
@@ -247,7 +248,7 @@ export const PosterGrid = memo(function PosterGrid({
   poster,
   answer,
   seed,
-  highlight,
+  highlights,
   usedCells,
   blocked,
   revealRequest,
@@ -483,9 +484,7 @@ export const PosterGrid = memo(function PosterGrid({
                 pureBlack={cell.pureBlack}
                 light={cell.light}
                 used={usedCells.has(index)}
-                highlight={
-                  highlight !== null && highlight.cell === index ? highlight.color : null
-                }
+                highlight={highlights[index] ?? null}
                 onPress={handleCellPress}
               />
             ))

@@ -130,6 +130,10 @@
   opacity: 1;
 }
 
+.pc-grid-cell-fallback .pc-tile-layer-low {
+  opacity: 0.4;
+}
+
 .pc-grid-cell-pure .pc-tile-layer-low,
 .pc-grid-cell-used .pc-tile-layer-low,
 .pc-grid-cell-highlight .pc-tile-layer-low {

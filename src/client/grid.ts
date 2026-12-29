@@ -4,6 +4,7 @@ export const GRID_SIZE = 16;
 export const GRID_CELLS = GRID_SIZE * GRID_SIZE;
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const MAX_LAYOUT_ATTEMPTS = 240;
+const NEIGHBOR_RADIUS = 2;
 
 function hashSeed(seed: string): number {
   let h = 2166136261;
@@ -39,17 +40,31 @@ export interface GridLayout {
   letters: string[];
 }
 
-function forbiddenLetters(
-  cell: number,
-  letters: string[]
-): Set<string> {
+function conflictsWithLetter(cell: number, letter: string, letters: string[]): boolean {
+  const cx = cell % GRID_SIZE;
+  const cy = Math.floor(cell / GRID_SIZE);
+  for (let dy = -NEIGHBOR_RADIUS; dy <= NEIGHBOR_RADIUS; dy += 1) {
+    const ny = cy + dy;
+    if (ny < 0 || ny >= GRID_SIZE) continue;
+    for (let dx = -NEIGHBOR_RADIUS; dx <= NEIGHBOR_RADIUS; dx += 1) {
+      if (dx === 0 && dy === 0) continue;
+      const nx = cx + dx;
+      if (nx < 0 || nx >= GRID_SIZE) continue;
+      if (letters[ny * GRID_SIZE + nx] === letter) return true;
+    }
+  }
+  return false;
+}
+
+/** Letters present within Chebyshev distance <= 2 of a cell (blanks ignored). */
+function forbiddenLetters(cell: number, letters: string[]): Set<string> {
   const cx = cell % GRID_SIZE;
   const cy = Math.floor(cell / GRID_SIZE);
   const forbidden = new Set<string>();
-  for (let dy = -2; dy <= 2; dy += 1) {
+  for (let dy = -NEIGHBOR_RADIUS; dy <= NEIGHBOR_RADIUS; dy += 1) {
     const ny = cy + dy;
     if (ny < 0 || ny >= GRID_SIZE) continue;
-    for (let dx = -2; dx <= 2; dx += 1) {
+    for (let dx = -NEIGHBOR_RADIUS; dx <= NEIGHBOR_RADIUS; dx += 1) {
       if (dx === 0 && dy === 0) continue;
       const nx = cx + dx;
       if (nx < 0 || nx >= GRID_SIZE) continue;
@@ -62,13 +77,16 @@ function forbiddenLetters(
 
 /**
  * Builds the 16x16 letter grid:
- * - Letter tiles are pure-black poster cells (with a darkest-tile fallback when
- *   needed so every title letter can be placed).
- * - Every title letter appears at least as many times as it does in the title.
- * - All remaining letter tiles are decoy letters from A-Z.
- * - Any two letter tiles within a 3x3 neighborhood (Chebyshev distance <= 2)
- *   get different letters, so every letter and its surrounding neighbors are
- *   mutually distinct.
+ * - Title letters always take precedence: each title letter is placed on an
+ *   unused pure-black poster cell when possible. Only when a title letter
+ *   cannot be placed on any pure-black cell is the fewest needed non-black
+ *   fallback cells used (ordered darkest-first by fallbackOrder).
+ * - Additional (decoy) letters are supplied only on remaining pure-black
+ *   cells, at most as many as the title has letters. Every other cell stays
+ *   blank.
+ * - Any two letter cells within a 3x3 neighborhood (Chebyshev distance <= 2)
+ *   get different letters. Blank cells count as a different letter, so they
+ *   never conflict with neighboring letters.
  */
 export function createGridLayout(
   answer: string,
@@ -78,29 +96,24 @@ export function createGridLayout(
 ): GridLayout {
   const rand = mulberry32(hashSeed(seed));
   const title = answerLetters(answer).toUpperCase() || '?';
+
   const primary: number[] = [];
   const secondary: number[] = [];
-
-  for (let i = 0; i < GRID_CELLS; i++) {
+  for (let i = 0; i < GRID_CELLS; i += 1) {
     if (letterCellFlags[i]) primary.push(i);
     else secondary.push(i);
   }
 
-  shuffle(primary, rand);
-  if (fallbackOrder.length === 0) {
-    shuffle(secondary, rand);
-  }
-
-  const letterCells = [...primary];
-  if (letterCells.length < title.length) {
-    const fallback = (fallbackOrder.length > 0 ? fallbackOrder : secondary).filter(
-      (index) => !letterCellFlags[index]
-    );
-    let f = 0;
-    while (letterCells.length < title.length) {
-      const cell = fallback[f++];
-      if (cell === undefined) break;
-      letterCells.push(cell);
+  const randomizedSecondary = shuffle([...secondary], rand);
+  const fallbackCandidates = (fallbackOrder.length > 0
+    ? fallbackOrder
+    : randomizedSecondary
+  ).filter((index) => index >= 0 && index < GRID_CELLS && !letterCellFlags[index]);
+  const seenFallback = new Set(fallbackCandidates);
+  for (const cell of randomizedSecondary) {
+    if (!seenFallback.has(cell)) {
+      seenFallback.add(cell);
+      fallbackCandidates.push(cell);
     }
   }
 
@@ -109,53 +122,109 @@ export function createGridLayout(
     if (!ALPHABET.includes(ch)) continue;
     required.set(ch, (required.get(ch) ?? 0) + 1);
   }
+  const titleCount = [...required.values()].reduce((sum, count) => sum + count, 0);
+  const titleSequence: string[] = [];
+  const orderedRequired = [...required.entries()].sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+  );
+  for (const [letter, count] of orderedRequired) {
+    for (let i = 0; i < count; i += 1) titleSequence.push(letter);
+  }
+
+  const minimumFallback = Math.max(0, titleCount - primary.length);
+  let bestLetters: string[] | null = null;
+  let bestFallbackCount = Infinity;
 
   for (let attempt = 0; attempt < MAX_LAYOUT_ATTEMPTS; attempt += 1) {
     const letters = new Array<string>(GRID_CELLS).fill('');
-    const remaining = new Map(required);
-    const order = shuffle([...letterCells], rand);
+    const used = new Set<number>();
+    let fallbackCount = 0;
     let ok = true;
 
-    for (const cell of order) {
-      const forbidden = forbiddenLetters(cell, letters);
-      const needed: string[] = [];
-      for (const [letter, count] of remaining) {
-        if (count > 0 && !forbidden.has(letter)) needed.push(letter);
+    // 1) Place every required title letter first.
+    for (const letter of titleSequence) {
+      const primaryChoices: number[] = [];
+      for (const cell of primary) {
+        if (!used.has(cell) && !conflictsWithLetter(cell, letter, letters)) {
+          primaryChoices.push(cell);
+        }
       }
 
-      let pick = '';
-      if (needed.length > 0) {
-        pick = needed[Math.floor(rand() * needed.length)]!;
+      let chosen = -1;
+      if (primaryChoices.length > 0) {
+        chosen = primaryChoices[Math.floor(rand() * primaryChoices.length)]!;
       } else {
-        const available: string[] = [];
-        for (const letter of ALPHABET) {
-          if (!forbidden.has(letter)) available.push(letter);
+        for (const cell of fallbackCandidates) {
+          if (!used.has(cell) && !conflictsWithLetter(cell, letter, letters)) {
+            chosen = cell;
+            break;
+          }
         }
-        if (available.length === 0) {
+        if (chosen < 0) {
           ok = false;
           break;
         }
-        pick = available[Math.floor(rand() * available.length)]!;
+        fallbackCount += 1;
       }
 
-      letters[cell] = pick;
-      const left = remaining.get(pick);
-      if (left !== undefined && left > 0) {
-        remaining.set(pick, left - 1);
-      }
+      letters[chosen] = letter;
+      used.add(chosen);
     }
+    if (!ok) continue;
 
-    if (ok && [...remaining.values()].every((count) => count <= 0)) {
-      return { letters };
+    // 2) Additional decoys: at most as many as the title letters, on
+    //    remaining pure-black cells only. Leave every other cell blank.
+    const decoyCells = shuffle(
+      primary.filter((cell) => !used.has(cell)),
+      rand
+    );
+    const decoyTarget = Math.min(titleCount, decoyCells.length);
+    for (let i = 0; i < decoyTarget; i += 1) {
+      const cell = decoyCells[i]!;
+      const forbidden = forbiddenLetters(cell, letters);
+      const available: string[] = [];
+      for (const letter of ALPHABET) {
+        if (!forbidden.has(letter)) available.push(letter);
+      }
+      if (available.length === 0) {
+        ok = false;
+        break;
+      }
+      const pick = available[Math.floor(rand() * available.length)]!;
+      letters[cell] = pick;
+      used.add(cell);
+    }
+    if (!ok) continue;
+
+    if (fallbackCount < bestFallbackCount) {
+      bestFallbackCount = fallbackCount;
+      bestLetters = letters;
+      if (bestFallbackCount <= minimumFallback) break;
     }
   }
 
-  // Extremely unlikely fallback: keep the uniqueness guarantee with the pattern.
+  if (bestLetters) return { letters: bestLetters };
+
+  // Deterministic guarantee: place every title letter, then decoys. This path
+  // should never trigger, but never drops required title letters either way.
   const letters = new Array<string>(GRID_CELLS).fill('');
-  for (const cell of letterCells) {
-    const x = cell % GRID_SIZE;
-    const y = Math.floor(cell / GRID_SIZE);
-    letters[cell] = ALPHABET[(x + 3 * y) % ALPHABET.length]!;
+  const used = new Set<number>();
+  const allCells = [...primary, ...fallbackCandidates];
+  for (const letter of titleSequence) {
+    const cell = allCells.find(
+      (candidate) => !used.has(candidate) && !conflictsWithLetter(candidate, letter, letters)
+    );
+    if (cell === undefined) continue;
+    letters[cell] = letter;
+    used.add(cell);
+  }
+  const remainingPrimary = primary.filter((cell) => !used.has(cell));
+  const decoyTarget = Math.min(titleCount, remainingPrimary.length);
+  for (let i = 0; i < decoyTarget; i += 1) {
+    const cell = remainingPrimary[i]!;
+    const forbidden = forbiddenLetters(cell, letters);
+    const pick = ALPHABET.split('').find((letter) => !forbidden.has(letter));
+    if (pick) letters[cell] = pick;
   }
   return { letters };
 }

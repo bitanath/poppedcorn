@@ -1,6 +1,6 @@
 export { VStack, HStack, ZStack, Spacer } from './Stacks';
 export type { StackProps, ZStackProps, SpacerProps } from './Stacks';
-export { PixelText } from './PixelText';
+export { PixelText, pixelTextWidth } from './PixelText';
 export { PixelParagraph, breakIntoLines } from './PixelParagraph';
 export { PixelButton, PixelLink } from './PixelButton';
 export type { PixelButtonAppearance, PixelButtonSize } from './PixelButton';
