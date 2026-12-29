@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import type { PowerupCounts, RoundData, SubmitResponse } from '../../shared/api';
+import { POWERUP_BONUS_MS } from '../../shared/api';
 import { cva } from '../styled-system/css';
 import { gameApi } from '../api';
 import { PosterGrid } from './PosterGrid';
@@ -79,6 +80,8 @@ export function GameScreen(props: GameScreenProps) {
   const [busy, setBusy] = useState(false);
   const [revealing, setRevealing] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
+  const [timerPaused, setTimerPaused] = useState(false);
+  const [resuming, setResuming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [flyingBonuses, setFlyingBonuses] = useState<FlyingBonus[]>([]);
   const [revealRequest, setRevealRequest] = useState<{ index: number; id: number } | null>(
@@ -86,6 +89,7 @@ export function GameScreen(props: GameScreenProps) {
   );
 
   const timerSecondsRef = useRef<HTMLSpanElement>(null);
+  const gridWrapRef = useRef<HTMLDivElement>(null);
   const lastClickOriginRef = useRef<GridClickOrigin | null>(null);
 
   const busyRef = useRef(false);
@@ -93,6 +97,9 @@ export function GameScreen(props: GameScreenProps) {
   const finishedRef = useRef(false);
   const deliveredRef = useRef(false);
   const revealingRef = useRef(false);
+  const resumingRef = useRef(false);
+  const timerPausedRef = useRef(timerPaused);
+  timerPausedRef.current = timerPaused;
   const pendingResultRef = useRef<SubmitResponse | null>(null);
   const usedCellsRef = useRef(usedCells);
   usedCellsRef.current = usedCells;
@@ -178,8 +185,10 @@ export function GameScreen(props: GameScreenProps) {
   const handleExpireRef = useRef<() => void>(() => {});
 
   const handleExpire = useCallback(async () => {
+    // While a hint is open the server freezes the round deadline, so a stray
+    // client tick must never end the round.
+    if (finishedRef.current || timerPausedRef.current) return;
     expiredRef.current = true;
-    if (finishedRef.current) return;
     if (busyRef.current || revealingRef.current) {
       setTimeout(() => handleExpireRef.current(), 180);
       return;
@@ -299,29 +308,77 @@ export function GameScreen(props: GameScreenProps) {
   };
 
   const handleHint = async () => {
-    if (busyRef.current || expiredRef.current || revealingRef.current || finishedRef.current) return;
+    if (
+      busyRef.current ||
+      expiredRef.current ||
+      revealingRef.current ||
+      finishedRef.current ||
+      timerPausedRef.current
+    ) {
+      return;
+    }
     if (round.powerups.hint <= 0) return;
     setBusyBoth(true);
+    setTimerPaused(true);
+    timerPausedRef.current = true;
     try {
       const res = await gameApi.hint(roundId);
-      setRound((prev) => ({ ...prev, powerups: res.powerups }));
+      setRound((prev) => ({
+        ...prev,
+        deadline: res.deadline,
+        serverNow: res.serverNow,
+        powerups: res.powerups,
+      }));
       onPowerups(res.powerups);
-      showOverlay('hint');
+      setOverlay({ kind: 'hint' });
       if (overlayTimerRef.current) clearTimeout(overlayTimerRef.current);
       overlayTimerRef.current = setTimeout(() => {
         setOverlay(null);
+        overlayTimerRef.current = null;
         setClueText(res.clue);
         setClueRevealed(true);
       }, 3000);
     } catch (err: unknown) {
+      setTimerPaused(false);
+      timerPausedRef.current = false;
       notify(err instanceof Error ? err.message : 'Could not use hint');
     } finally {
       setBusyBoth(false);
     }
   };
 
+  const handleClueClose = async () => {
+    if (resumingRef.current) return;
+    resumingRef.current = true;
+    setResuming(true);
+    try {
+      const res = await gameApi.resume(roundId);
+      setRound((prev) => ({
+        ...prev,
+        deadline: res.deadline,
+        serverNow: res.serverNow,
+      }));
+      setClueRevealed(false);
+      setTimerPaused(false);
+      timerPausedRef.current = false;
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Could not resume timer');
+    } finally {
+      resumingRef.current = false;
+      setResuming(false);
+    }
+  };
+
   const handleTime = async () => {
-    if (busyRef.current || expiredRef.current || revealingRef.current || finishedRef.current) return;
+    if (
+      busyRef.current ||
+      expiredRef.current ||
+      revealingRef.current ||
+      finishedRef.current ||
+      timerPausedRef.current
+    ) {
+      return;
+    }
     if (round.powerups.time <= 0) return;
     setBusyBoth(true);
     try {
@@ -335,7 +392,37 @@ export function GameScreen(props: GameScreenProps) {
       }));
       onPowerups(res.powerups);
       showOverlay('time');
-      notify('+1 MINUTE ADDED!');
+
+      const deltaMs =
+        typeof res.timeDeltaMs === 'number' ? res.timeDeltaMs : POWERUP_BONUS_MS;
+      const bonusSeconds = Math.round(deltaMs / 1000);
+      if (bonusSeconds > 0) {
+        const gridRect = gridWrapRef.current?.getBoundingClientRect();
+        const targetRect = timerSecondsRef.current?.getBoundingClientRect();
+        const from = gridRect
+          ? {
+              x: gridRect.left + gridRect.width / 2,
+              y: gridRect.top + gridRect.height / 2,
+            }
+          : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        const to = targetRect
+          ? {
+              x: targetRect.left + targetRect.width / 2,
+              y: targetRect.top + targetRect.height / 2,
+            }
+          : { x: window.innerWidth / 2, y: 64 };
+        setFlyingBonuses((prev) => [
+          ...prev,
+          {
+            id: Date.now() + Math.random(),
+            amount: bonusSeconds,
+            color: '#22c55e',
+            from,
+            to,
+          },
+        ]);
+      }
+      notify(`+${bonusSeconds} SECONDS ADDED!`);
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Could not use time boost');
     } finally {
@@ -344,7 +431,9 @@ export function GameScreen(props: GameScreenProps) {
   };
 
   const handleSkip = async () => {
-    if (busyRef.current || revealingRef.current || finishedRef.current) return;
+    if (busyRef.current || revealingRef.current || finishedRef.current || timerPausedRef.current) {
+      return;
+    }
     setBusyBoth(true);
     try {
       await gameApi.giveup(roundId);
@@ -425,8 +514,10 @@ export function GameScreen(props: GameScreenProps) {
     </div>
   );
 
-  const clueSize = (clueText?.length ?? 0) > 90 ? 1 : 2;
-  const controlsDisabled = busy || revealing || celebrating;
+  const clueLength = clueText?.length ?? 0;
+  const clueSize = clueLength <= 55 ? 4 : clueLength <= 112 ? 3 : 2;
+  const clueLineGap = clueSize === 4 ? 5 : clueSize === 3 ? 2 : 4;
+  const controlsDisabled = busy || revealing || celebrating || timerPaused;
 
   return (
     <Screen gap="small" padding="small">
@@ -454,10 +545,14 @@ export function GameScreen(props: GameScreenProps) {
         durationMs={round.durationMs}
         onExpire={() => void handleExpireRef.current()}
         secondsRef={timerSecondsRef}
+        paused={timerPaused}
       />
 
       <VStack gap="small" width="100%" alignment="center middle" grow>
-        <div style={{ position: 'relative', width: '100%', maxWidth: 560, margin: '0 auto' }}>
+        <div
+          ref={gridWrapRef}
+          style={{ position: 'relative', width: '100%', maxWidth: 560, margin: '0 auto' }}
+        >
           <PosterGrid
             poster={round.poster}
             answer={initialRound.answer}
@@ -491,14 +586,15 @@ export function GameScreen(props: GameScreenProps) {
                       size={clueSize}
                       color="#3a0a0a"
                       align="center"
-                      lineGap={clueSize === 1 ? 2 : 4}
+                      lineGap={clueLineGap}
                     />
                   </VStack>
                 </PixelFrame>
                 <button
                   type="button"
                   aria-label="Close hint"
-                  onClick={() => setClueRevealed(false)}
+                  disabled={resuming}
+                  onClick={() => void handleClueClose()}
                   style={{
                     position: 'absolute',
                     top: '3%',
@@ -512,7 +608,8 @@ export function GameScreen(props: GameScreenProps) {
                     background: palette.maroon,
                     border: `2px solid ${palette.cream}`,
                     boxShadow: '0 2px 0 rgba(0,0,0,0.6)',
-                    cursor: 'pointer',
+                    cursor: resuming ? 'wait' : 'pointer',
+                    opacity: resuming ? 0.7 : 1,
                     zIndex: 2,
                   }}
                 >

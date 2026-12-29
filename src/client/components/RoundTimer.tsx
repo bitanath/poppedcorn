@@ -8,6 +8,8 @@ interface RoundTimerProps {
   durationMs: number;
   onExpire: () => void;
   secondsRef?: Ref<HTMLSpanElement>;
+  /** Freeze the countdown display and prevent expiry while a hint is open. */
+  paused?: boolean;
 }
 
 /**
@@ -20,6 +22,7 @@ export function RoundTimer({
   durationMs,
   onExpire,
   secondsRef,
+  paused = false,
 }: RoundTimerProps) {
   const [now, setNow] = useState(serverNow);
   const offsetRef = useRef(serverNow - Date.now());
@@ -36,6 +39,7 @@ export function RoundTimer({
   }, [deadline, serverNow]);
 
   useEffect(() => {
+    if (paused) return;
     const id = setInterval(() => {
       const current = Date.now() + offsetRef.current;
       setNow(current);
@@ -45,7 +49,7 @@ export function RoundTimer({
       }
     }, 200);
     return () => clearInterval(id);
-  }, [deadline]);
+  }, [deadline, paused]);
 
   const remainingMs = Math.max(0, deadline - now);
   const secondsLeft = remainingMs / 1000;

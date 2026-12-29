@@ -32,7 +32,7 @@ function BannerGrid({ src }: { src: string }) {
       scale: 1,
       rotationX: 0,
       y: 0,
-      transformPerspective: 600,
+      transformPerspective: 650,
       transformOrigin: '50% 50%',
     });
 
@@ -44,19 +44,39 @@ function BannerGrid({ src }: { src: string }) {
       midRow * BANNER_COLS + (BANNER_COLS - 1), // right -> left
       (BANNER_ROWS - 1) * BANNER_COLS + midCol, // bottom -> top
     ];
-    const each = 0.6 / BANNER_COLS;
+    // Same fold / snap / unfold ripple vocabulary as PosterGrid, tuned so one
+    // wave takes about 1s followed by 1s rest, looping across 4 directions.
+    const FOLD_DURATION = 0.18;
+    const UNFOLD_DURATION = 0.32;
+    const STAGGER_EACH = 0.006;
 
     const tl = gsap.timeline({ repeat: -1 });
     for (const origin of origins) {
+      tl.set(tiles, { rotationX: 0, scale: 1, y: 0 });
       tl.to(tiles, {
-        keyframes: [
-          { scale: 0.82, rotationX: 38, y: 2, duration: 0.16, ease: 'power2.in' },
-          { scale: 1, rotationX: 0, y: 0, duration: 0.24, ease: 'elastic.out(1.2, 0.5)' },
-        ],
+        rotationX: 78,
+        scale: 0.56,
+        y: 4,
+        duration: FOLD_DURATION,
+        ease: 'power2.in',
         stagger: {
-          each,
+          each: STAGGER_EACH,
           grid: [BANNER_ROWS, BANNER_COLS],
           from: origin,
+          ease: 'none',
+        },
+      });
+      tl.set(tiles, { rotationX: -88, scale: 0.58, y: 6 });
+      tl.to(tiles, {
+        rotationX: 0,
+        scale: 1,
+        y: 0,
+        duration: UNFOLD_DURATION,
+        ease: 'elastic.out(1.25, 0.45)',
+        stagger: {
+          each: STAGGER_EACH,
+          grid: [BANNER_ROWS, BANNER_COLS],
+          from: 'center',
           ease: 'none',
         },
       });
@@ -145,9 +165,6 @@ export function ResultScreen(props: ResultScreenProps) {
                 <BannerGrid src={solution.unpixellated} />
               </div>
             </CabinetFrame>
-            <PixelText size={1} color={palette.gold}>
-              THE MOVIE WAS
-            </PixelText>
             <PixelParagraph text={solution.name} size={3} color={palette.cream} align="center" />
             <PixelParagraph
               text={`"${solution.clue.toUpperCase()}"`}

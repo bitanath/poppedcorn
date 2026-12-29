@@ -363,6 +363,21 @@ async function getCachedHintPool(movie: Movie): Promise<string[]> {
   }
 }
 
+/**
+ * Picks a hint from a [original, ...rephrased] pool. Rephrased hints always
+ * win the rotation; the original clue is only used when no rephrased hint is
+ * cached at all.
+ */
+export function pickHintFromPool(pool: string[], now: number, movie: Movie): string {
+  const original = pool[0] ?? baseClue(movie);
+  const rephrased = pool.slice(1).filter((hint) => hint.length > 0 && hint !== original);
+  if (rephrased.length > 0) {
+    const slot = hintSlotForDay(now, rephrased.length);
+    return rephrased[slot] ?? rephrased[0]!;
+  }
+  return original || baseClue(movie);
+}
+
 /** Server-side daily rotation: same hint per UTC day, advances next day. */
 export async function pickHintForDay(
   movie: Movie,
@@ -370,8 +385,7 @@ export async function pickHintForDay(
   allowGeneration = true
 ): Promise<string> {
   const pool = allowGeneration ? await getHintPool(movie) : await getCachedHintPool(movie);
-  const slot = hintSlotForDay(now, pool.length);
-  return pool[slot] ?? baseClue(movie);
+  return pickHintFromPool(pool, now, movie);
 }
 
 /** Best-effort cache warm in the background; never throws. */

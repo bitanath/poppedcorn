@@ -6,6 +6,7 @@ import {
   getLeaderboard,
   giveUpRound,
   initInfo,
+  resumeRound,
   submitLetter,
   useHintPowerup,
   useTimePowerup,
@@ -132,6 +133,19 @@ api.post('/round/time', async (c) => {
       return c.json({ status: 'error', message: 'roundId is required' }, 400);
     }
     const result = await useTimePowerup({ roundId: body.roundId, userId: context.userId });
+    return c.json(result);
+  } catch (error) {
+    return errorResponse(c, error);
+  }
+});
+
+api.post('/round/resume', async (c) => {
+  try {
+    const body = (await c.req.json()) as { roundId?: string };
+    if (!body.roundId) {
+      return c.json({ status: 'error', message: 'roundId is required' }, 400);
+    }
+    const result = await resumeRound({ roundId: body.roundId, userId: context.userId });
     return c.json(result);
   } catch (error) {
     return errorResponse(c, error);

@@ -3,6 +3,7 @@ import type {
   InitResponse,
   LeaderboardResponse,
   LetterResponse,
+  ResumeResponse,
   RoundData,
   SubmitResponse,
   TimeResponse,
@@ -54,6 +55,11 @@ export const gameApi = {
     }),
   time: (roundId: string) =>
     request<TimeResponse>('/api/round/time', {
+      method: 'POST',
+      body: JSON.stringify({ roundId }),
+    }),
+  resume: (roundId: string) =>
+    request<ResumeResponse>('/api/round/resume', {
       method: 'POST',
       body: JSON.stringify({ roundId }),
     }),

@@ -68,12 +68,21 @@ export interface LetterResponse {
 export interface HintResponse {
   clue: string;
   powerups: PowerupCounts;
+  deadline: number;
+  serverNow: number;
 }
 
 export interface TimeResponse {
   deadline: number;
   serverNow: number;
   powerups: PowerupCounts;
+  /** Positive time added to the deadline by this powerup, in ms. */
+  timeDeltaMs: number;
+}
+
+export interface ResumeResponse {
+  deadline: number;
+  serverNow: number;
 }
 
 

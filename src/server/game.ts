@@ -17,6 +17,7 @@ import type {
   LetterResponse,
   PowerupCounts,
   Profile,
+  ResumeResponse,
   RoundData,
   SubmitResponse,
   TimeResponse,
@@ -161,6 +162,7 @@ export async function createRound(params: {
     progress: '0',
     hintUsed: '0',
     timeUsed: '0',
+    frozenAt: '',
   });
   await redis.expire(KEYS.round(roundId), 3600);
   if (userId) {
@@ -203,6 +205,8 @@ interface StoredRound {
   progress: string;
   hintUsed: string;
   timeUsed: string;
+  /** Timestamp (ms) when the timer was frozen by an open hint, or '' when running. */
+  frozenAt?: string;
 }
 
 async function loadRound(roundId: string, userId: string | undefined): Promise<StoredRound> {
@@ -215,6 +219,22 @@ async function loadRound(roundId: string, userId: string | undefined): Promise<S
     throw new GameError('This round belongs to someone else', 403);
   }
   return round as StoredRound;
+}
+
+function frozenAtOf(round: StoredRound): number {
+  const value = parseInt(round.frozenAt || '0', 10);
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function isRoundFrozen(round: StoredRound): boolean {
+  return frozenAtOf(round) > 0;
+}
+
+/** Deadline while accounting for time spent frozen by an open hint. */
+function effectiveDeadline(round: StoredRound, now: number): number {
+  const deadline = parseInt(round.deadline, 10);
+  const frozenAt = frozenAtOf(round);
+  return frozenAt > 0 ? deadline + Math.max(0, now - frozenAt) : deadline;
 }
 
 function guestPowerups(round: StoredRound): PowerupCounts {
@@ -312,11 +332,11 @@ async function finalizeRound(params: {
 }): Promise<SubmitResponse> {
   const { roundId, round, userId, movie, correct } = params;
   const now = Date.now();
-  const deadline = parseInt(round.deadline, 10);
+  const deadline = effectiveDeadline(round, now);
   const expired = now > deadline + GRACE_MS;
   const isCorrect = correct && !expired;
 
-  await redis.hSet(KEYS.round(roundId), { submitted: '1' });
+  await redis.hSet(KEYS.round(roundId), { submitted: '1', frozenAt: '' });
   await redis.hIncrBy(KEYS.movieStats, `${movie.hash}:attempts`, 1);
   if (isCorrect) {
     await redis.hIncrBy(KEYS.movieStats, `${movie.hash}:solves`, 1);
@@ -401,6 +421,9 @@ export async function submitLetter(params: {
   const round = await loadRound(roundId, userId);
   if (round.submitted === '1') {
     throw new GameError('Round already finished', 409);
+  }
+  if (isRoundFrozen(round)) {
+    throw new GameError('Hint is open — close it to continue', 409);
   }
   const movie = getMovieByHash(round.movieHash);
   if (!movie) throw new GameError('Movie not found', 404);
@@ -545,6 +568,9 @@ export async function giveUpRound(params: {
   if (round.submitted === '1') {
     throw new GameError('Round already finished', 409);
   }
+  if (isRoundFrozen(round)) {
+    throw new GameError('Hint is open — close it to continue', 409);
+  }
   const movie = getMovieByHash(round.movieHash);
   if (!movie) throw new GameError('Movie not found', 404);
   return finalizeRound({ roundId, round, userId, movie, correct: false });
@@ -557,12 +583,35 @@ export async function useHintPowerup(params: {
   const { roundId, userId } = params;
   const round = await loadRound(roundId, userId);
   if (round.submitted === '1') throw new GameError('Round already finished', 409);
-  if (Date.now() > parseInt(round.deadline, 10) + GRACE_MS) {
+
+  const now = Date.now();
+  const frozenAt = frozenAtOf(round);
+  if (frozenAt > 0) {
+    // Already frozen by this hint (e.g. retried request): never charge twice.
+    const powerups = await roundPowerups(round, userId);
+    return {
+      clue: round.clue,
+      powerups,
+      deadline: parseInt(round.deadline, 10) + Math.max(0, now - frozenAt),
+      serverNow: now,
+    };
+  }
+
+  if (now > parseInt(round.deadline, 10) + GRACE_MS) {
     throw new GameError('Too late — time already ran out', 409);
   }
   const powerups = await consumeRoundPowerup(roundId, round, userId, 'hint');
-  await redis.hSet(KEYS.round(roundId), { hintRevealed: '1' });
-  return { clue: round.clue, powerups };
+  const freezeAt = Date.now();
+  await redis.hSet(KEYS.round(roundId), {
+    hintRevealed: '1',
+    frozenAt: String(freezeAt),
+  });
+  return {
+    clue: round.clue,
+    powerups,
+    deadline: parseInt(round.deadline, 10),
+    serverNow: freezeAt,
+  };
 }
 
 export async function useTimePowerup(params: {
@@ -572,12 +621,39 @@ export async function useTimePowerup(params: {
   const { roundId, userId } = params;
   const round = await loadRound(roundId, userId);
   if (round.submitted === '1') throw new GameError('Round already finished', 409);
-  if (Date.now() > parseInt(round.deadline, 10) + GRACE_MS) {
+  if (isRoundFrozen(round)) {
+    throw new GameError('Hint is open — close it to continue', 409);
+  }
+  const now = Date.now();
+  if (now > parseInt(round.deadline, 10) + GRACE_MS) {
     throw new GameError('Too late — time already ran out', 409);
   }
   const powerups = await consumeRoundPowerup(roundId, round, userId, 'time');
   const newDeadline = await redis.hIncrBy(KEYS.round(roundId), 'deadline', POWERUP_BONUS_MS);
-  return { deadline: newDeadline, serverNow: Date.now(), powerups };
+  return {
+    deadline: newDeadline,
+    serverNow: Date.now(),
+    powerups,
+    timeDeltaMs: POWERUP_BONUS_MS,
+  };
+}
+
+export async function resumeRound(params: {
+  roundId: string;
+  userId: string | undefined;
+}): Promise<ResumeResponse> {
+  const { roundId, userId } = params;
+  const round = await loadRound(roundId, userId);
+  if (round.submitted === '1') throw new GameError('Round already finished', 409);
+  const now = Date.now();
+  const frozenAt = frozenAtOf(round);
+  if (frozenAt <= 0) {
+    return { deadline: parseInt(round.deadline, 10), serverNow: now };
+  }
+  const pausedMs = Math.max(0, now - frozenAt);
+  const newDeadline = await redis.hIncrBy(KEYS.round(roundId), 'deadline', pausedMs);
+  await redis.hSet(KEYS.round(roundId), { frozenAt: '' });
+  return { deadline: newDeadline, serverNow: Date.now() };
 }
 
 

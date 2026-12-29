@@ -1,7 +1,10 @@
 import { Hono } from 'hono';
-import { context, redis } from '@devvit/web/server';
+import { context, reddit, redis } from '@devvit/web/server';
 import { createPost } from '../core/post';
+import { getMovieByHash } from '../content';
 import { postDailyPost } from '../daily';
+import { todayKey } from '../game';
+import { getHintPool, pickHintFromPool } from '../llm';
 import { KEYS } from '../store';
 
 export const triggers = new Hono();
@@ -48,6 +51,37 @@ triggers.post('/on-app-upgrade', async (c) => {
       }
       await redis.del('app:powerups:hide');
       await redis.hSet(KEYS.meta, { resetPowerupsV4: '1' });
+    }
+
+    // One-time: switch today's already-posted daily clue from the original
+    // wording to a cached rephrased hint when one is available.
+    const dailyClueFlag = await redis.hGet(KEYS.meta, 'dailyClueFromCacheV1');
+    if (dailyClueFlag !== '1') {
+      try {
+        const now = Date.now();
+        const dateKey = todayKey(now);
+        const record = await redis.hGetAll(KEYS.daily(dateKey));
+        const movie = record.movieHash ? getMovieByHash(record.movieHash) : undefined;
+        if (record.postId && record.postId.startsWith('t3_') && movie && record.clue) {
+          const pool = await getHintPool(movie);
+          const nextClue = pickHintFromPool(pool, now, movie);
+          if (nextClue && nextClue !== record.clue) {
+            await redis.hSet(KEYS.daily(dateKey), { clue: nextClue });
+            await reddit.mergePostData(record.postId as `t3_${string}`, {
+              dailyClue: nextClue,
+            });
+            console.log(
+              `Popped Corn: updated today's daily clue to a rephrased hint for ${movie.name}`
+            );
+          }
+        }
+      } catch (error) {
+        console.warn(
+          'Popped Corn daily clue cache refresh skipped:',
+          error instanceof Error ? error.message : error
+        );
+      }
+      await redis.hSet(KEYS.meta, { dailyClueFromCacheV1: '1' });
     }
     return c.json({ status: 'ok' }, 200);
   } catch (error) {
