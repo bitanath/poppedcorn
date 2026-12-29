@@ -4,6 +4,7 @@ import type { MouseEvent } from 'react';
 import gsap from 'gsap';
 import { PixelButton, PixelFrame, PixelParagraph, VStack, assetUrls } from '../ui';
 
+
 interface DailyPostData {
   dailyPost?: boolean | undefined;
   dailyClue?: string | undefined;
@@ -160,18 +161,18 @@ export function DailyClueScreen() {
         }}
       >
         <VStack gap="medium" alignment="center middle" width="100%">
-          <PixelFrame animated width="100%">
-            <VStack gap="small" alignment="center middle" width="100%">
+          {emojis.length > 0 ? (
+            <PixelFrame animated width={216} innerStyle={{ padding: 0 }} style={{ maxWidth: '100%' }}>
               <SlotMachine emojis={emojis} />
-              <PixelParagraph
-                text={clue}
-                size={2}
-                color="#000000"
-                align="center"
-                maxChars={30}
-              />
-            </VStack>
-          </PixelFrame>
+            </PixelFrame>
+          ) : null}
+          <PixelParagraph
+            text={clue}
+            size={2}
+            color="#ffffff"
+            align="center"
+            maxChars={30}
+          />
           <PixelButton appearance="primary" size="md" icon="popcorn" onPress={launch}>
             Play In Popped Corn
           </PixelButton>

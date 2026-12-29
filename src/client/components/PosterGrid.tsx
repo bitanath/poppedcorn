@@ -14,12 +14,10 @@ export interface GridClickOrigin {
   y: number;
 }
 
-// Shared 16x16 tile grid. Contracted tiles show 8x8 pixels (128x128 total);
-// expanded tiles show 16x16 pixels (256x256 total) on the exact same tiles.
+// Shared 16x16 tile grid. Both contracted and expanded tiles show 8x8 pixels
+// each (128x128 total) on the exact same tiles.
 const TILE_PIXELS_LOW = 8;
-const TILE_PIXELS_HIGH = 16;
 const LOW_SAMPLE_SIZE = GRID_SIZE * TILE_PIXELS_LOW; // 128
-const HIGH_SAMPLE_SIZE = GRID_SIZE * TILE_PIXELS_HIGH; // 256
 
 // Grid gaps always use this dark grey (contracted and expanded).
 const GRID_BG = '#2b2b2b';
@@ -48,7 +46,6 @@ interface AnalyzedTile {
 interface GridData {
   cells: RenderCell[];
   lowUrl: string;
-  highUrl: string;
 }
 
 interface GridCellProps {
@@ -112,11 +109,6 @@ const GridCell = memo(function GridCell({
     >
       <span
         className="pc-tile-layer pc-tile-layer-low"
-        style={{ backgroundPosition }}
-        aria-hidden="true"
-      />
-      <span
-        className="pc-tile-layer pc-tile-layer-high"
         style={{ backgroundPosition }}
         aria-hidden="true"
       />
@@ -300,7 +292,6 @@ export const PosterGrid = memo(function PosterGrid({
       onLettersReadyRef.current(layout.letters);
       setGrid({
         lowUrl: '',
-        highUrl: '',
         cells: analyzed.map((tile, i) => ({
           pureBlack: tile.pureBlack,
           light: tile.light,
@@ -315,11 +306,7 @@ export const PosterGrid = memo(function PosterGrid({
       lowCanvas.width = LOW_SAMPLE_SIZE;
       lowCanvas.height = LOW_SAMPLE_SIZE;
       const lowCtx = lowCanvas.getContext('2d', { willReadFrequently: true });
-      const highCanvas = document.createElement('canvas');
-      highCanvas.width = HIGH_SAMPLE_SIZE;
-      highCanvas.height = HIGH_SAMPLE_SIZE;
-      const highCtx = highCanvas.getContext('2d');
-      if (!lowCtx || !highCtx) {
+      if (!lowCtx) {
         applyFallback();
         return;
       }
@@ -327,10 +314,6 @@ export const PosterGrid = memo(function PosterGrid({
       lowCtx.imageSmoothingEnabled = true;
       lowCtx.imageSmoothingQuality = 'high';
       lowCtx.drawImage(img, 0, 0, LOW_SAMPLE_SIZE, LOW_SAMPLE_SIZE);
-
-      highCtx.imageSmoothingEnabled = true;
-      highCtx.imageSmoothingQuality = 'high';
-      highCtx.drawImage(img, 0, 0, HIGH_SAMPLE_SIZE, HIGH_SAMPLE_SIZE);
 
       const analyzed = sampleLowTiles(
         lowCtx.getImageData(0, 0, LOW_SAMPLE_SIZE, LOW_SAMPLE_SIZE).data
@@ -348,7 +331,6 @@ export const PosterGrid = memo(function PosterGrid({
       onLettersReadyRef.current(layout.letters);
       setGrid({
         lowUrl: lowCanvas.toDataURL('image/png'),
-        highUrl: highCanvas.toDataURL('image/png'),
         cells: analyzed.map((tile, i) => ({
           pureBlack: tile.pureBlack,
           light: tile.light,
@@ -462,7 +444,6 @@ export const PosterGrid = memo(function PosterGrid({
     margin: '0 auto',
     backgroundColor: GRID_BG,
     '--pc-low-url': grid?.lowUrl ? `url("${grid.lowUrl}")` : 'none',
-    '--pc-high-url': grid?.highUrl ? `url("${grid.highUrl}")` : 'none',
   } as CSSProperties;
 
   return (

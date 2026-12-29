@@ -130,11 +130,6 @@
   opacity: 1;
 }
 
-.pc-tile-layer-high {
-  background-image: var(--pc-high-url);
-  opacity: 0;
-}
-
 .pc-grid-cell-pure .pc-tile-layer-low,
 .pc-grid-cell-used .pc-tile-layer-low,
 .pc-grid-cell-highlight .pc-tile-layer-low {
@@ -142,10 +137,6 @@
 }
 
 .pc-grid--expanded .pc-tile-layer-low {
-  opacity: 0;
-}
-
-.pc-grid--expanded .pc-tile-layer-high {
   opacity: 1;
 }
 
@@ -166,9 +157,9 @@
 /* ---------- Daily clue emoji slot machine ---------- */
 .pc-slot-machine {
   position: relative;
-  width: min(230px, 88%);
+  width: 168px;
   margin: 0 auto;
-  padding: 12px 10px;
+  padding: 8px;
   background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 55%, #570606 100%);
   border: 3px solid #ffd5c6;
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.65), inset 0 0 0 2px #3d0a0a;
@@ -177,19 +168,19 @@
 
 .pc-slot-lights {
   position: absolute;
-  left: 6px;
-  right: 6px;
+  left: 5px;
+  right: 5px;
   display: flex;
   justify-content: space-between;
   pointer-events: none;
 }
 
 .pc-slot-lights-top {
-  top: 3px;
+  top: 2px;
 }
 
 .pc-slot-lights-bottom {
-  bottom: 3px;
+  bottom: 2px;
 }
 
 .pc-slot-bulb {
