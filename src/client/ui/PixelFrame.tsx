@@ -1,6 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { assetUrls } from './theme';
 
+// Warm the animated frame image as soon as the bundle loads.
+if (typeof window !== 'undefined') {
+  const preload = new Image();
+  preload.src = assetUrls.frameAnim;
+}
+
 export interface PixelFrameProps {
   children?: ReactNode;
   animated?: boolean;
@@ -26,9 +32,11 @@ export function PixelFrame(props: PixelFrameProps) {
         width: props.width ?? '100%',
         maxWidth: props.maxWidth ?? '100%',
         aspectRatio: '1600 / 840',
-        backgroundImage: `url(${url})`,
-        backgroundSize: '100% 100%',
-        backgroundRepeat: 'no-repeat',
+        // GIF on top; simple CSS red frame behind it while the GIF loads.
+        backgroundImage: `url(${url}), linear-gradient(180deg, #c81e1e 0%, #7a1010 100%)`,
+        backgroundSize: '100% 100%, 91% 91%',
+        backgroundPosition: 'center, center',
+        backgroundRepeat: 'no-repeat, no-repeat',
         imageRendering: 'pixelated',
         ...props.style,
       }}
@@ -45,6 +53,7 @@ export function PixelFrame(props: PixelFrameProps) {
           justifyContent: 'center',
           overflow: 'hidden',
           padding: '4px 6px',
+          background: '#fefefd',
           ...props.innerStyle,
         }}
       >

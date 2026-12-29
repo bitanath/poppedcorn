@@ -53,24 +53,54 @@ function SlotMachine({ emojis }: { emojis: string[] }) {
     if (strips.length === 0 || emojis.length === 0) return;
 
     const count = emojis.length;
-    const tweens: gsap.core.Tween[] = [];
-    strips.forEach((strip, reelIndex) => {
-      const finalIndex = reelIndex % count;
-      const targetY = -(SPIN_LOOPS * count + finalIndex) * REEL_ITEM_HEIGHT;
-      gsap.set(strip, { y: 0 });
-      tweens.push(
-        gsap.to(strip, {
-          y: targetY,
-          duration: 1.4 + reelIndex * 0.16,
-          delay: 0.12 + reelIndex * 0.08,
-          ease: 'power3.out',
-          force3D: true,
-        })
-      );
-    });
+    const currentIndexes = strips.map(() => 0);
+    let cycle = 0;
+    let cancelled = false;
+    let spinTimeline: gsap.core.Timeline | null = null;
+    let restCall: gsap.core.Tween | null = null;
+
+    const spin = () => {
+      if (cancelled) return;
+      const offset = cycle % count;
+      spinTimeline = gsap.timeline({
+        onComplete: () => {
+          if (cancelled) return;
+          strips.forEach((strip, reelIndex) => {
+            const finalIndex = (reelIndex + offset) % count;
+            currentIndexes[reelIndex] = finalIndex;
+            gsap.set(strip, { y: -finalIndex * REEL_ITEM_HEIGHT });
+          });
+          cycle += 1;
+          restCall = gsap.delayedCall(3, spin);
+        },
+      });
+
+      strips.forEach((strip, reelIndex) => {
+        const finalIndex = (reelIndex + offset) % count;
+        const startY = -(currentIndexes[reelIndex] ?? 0) * REEL_ITEM_HEIGHT;
+        const targetY = -(SPIN_LOOPS * count + finalIndex) * REEL_ITEM_HEIGHT;
+        gsap.set(strip, { y: startY });
+        spinTimeline!.to(
+          strip,
+          {
+            y: targetY,
+            duration: 1.4 + reelIndex * 0.16,
+            delay: 0.12 + reelIndex * 0.08,
+            ease: 'power3.out',
+            force3D: true,
+          },
+          0
+        );
+      });
+    };
+
+    spin();
 
     return () => {
-      for (const tween of tweens) tween.kill();
+      cancelled = true;
+      spinTimeline?.kill();
+      restCall?.kill();
+      gsap.killTweensOf(strips);
     };
   }, [emojis]);
 

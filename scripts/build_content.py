@@ -62,7 +62,6 @@ UI_ASSETS = [
     "silver_trophy.png",
     "bronze_trophy.png",
     "pixelit.png",
-    "pixelitanime.gif",
 ]
 
 
@@ -77,6 +76,44 @@ def poster_for(movie_name: str) -> Path:
 def mascot_slug(filename: str) -> str:
     base = Path(filename).stem.lower()
     return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", base)).strip("-")
+
+
+def build_frame_gif() -> None:
+    """Compress the animated marquee frame gif for fast web loading."""
+    from PIL import Image
+
+    src = next(
+        (
+            path
+            for path in (ARTIFACTS_SRC / "pixelitanime.gif", ASSETS_SRC / "pixelitanime.gif")
+            if path.exists()
+        ),
+        None,
+    )
+    if src is None:
+        return
+    anim = Image.open(src)
+    frames = []
+    durations = []
+    target_width = 640
+    target_height = max(1, round(target_width * anim.height / anim.width))
+    for index in range(getattr(anim, "n_frames", 1)):
+        anim.seek(index)
+        durations.append(anim.info.get("duration", 100) or 100)
+        frame = anim.convert("RGBA").resize((target_width, target_height), Image.LANCZOS)
+        frames.append(frame.convert("P", palette=Image.Palette.ADAPTIVE, colors=32))
+    out = PUBLIC_OUT / "pixelitanime.gif"
+    frames[0].save(
+        out,
+        "GIF",
+        save_all=True,
+        append_images=frames[1:],
+        duration=durations,
+        loop=0,
+        optimize=True,
+        disposal=1,
+    )
+    print(f"Animated frame gif: {out.stat().st_size / 1024:.0f} KB")
 
 
 def build_mascots() -> dict[str, str]:
@@ -221,6 +258,7 @@ def main() -> None:
         if src is not None:
             shutil.copy2(src, PUBLIC_OUT / name)
 
+    build_frame_gif()
     build_mascots()
 
     print(f"Canonical movies: {len(canonical)}")
