@@ -72,6 +72,33 @@ interface HintLayout {
   lines: string[][];
 }
 
+const HINT_SIZES = [4, 3, 2.5, 2, 1, 0.85, 0.7, 0.55];
+
+function hintLineGap(size: number): number {
+  if (size >= 4) return 6;
+  if (size >= 3) return 4;
+  if (size >= 2.5) return 3;
+  if (size >= 2) return 3;
+  return 2;
+}
+
+/** Splits a word that is wider than the line so it can never overflow. */
+function splitLongWord(word: string, size: number, maxWidth: number): string[] {
+  const pieces: string[] = [];
+  let current = '';
+  for (const ch of Array.from(word)) {
+    const candidate = current + ch;
+    if (current && pixelTextWidth(candidate, size) > maxWidth) {
+      pieces.push(current);
+      current = ch;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) pieces.push(current);
+  return pieces;
+}
+
 function wrapHintWords(text: string, size: number, maxWidth: number): string[][] | null {
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
@@ -82,14 +109,18 @@ function wrapHintWords(text: string, size: number, maxWidth: number): string[][]
 
   for (const word of words) {
     const wordWidth = pixelTextWidth(word, size);
-    if (wordWidth > maxWidth) return null;
-    if (current.length > 0 && currentWidth + spaceWidth + wordWidth > maxWidth) {
-      lines.push(current);
-      current = [word];
-      currentWidth = wordWidth;
-    } else {
-      currentWidth += (current.length > 0 ? spaceWidth : 0) + wordWidth;
-      current.push(word);
+    const pieces =
+      wordWidth > maxWidth ? splitLongWord(word, size, maxWidth) : [word];
+    for (const piece of pieces) {
+      const pieceWidth = pixelTextWidth(piece, size);
+      if (current.length > 0 && currentWidth + spaceWidth + pieceWidth > maxWidth) {
+        lines.push(current);
+        current = [piece];
+        currentWidth = pieceWidth;
+      } else {
+        currentWidth += (current.length > 0 ? spaceWidth : 0) + pieceWidth;
+        current.push(piece);
+      }
     }
   }
   if (current.length > 0) lines.push(current);
@@ -98,8 +129,8 @@ function wrapHintWords(text: string, size: number, maxWidth: number): string[][]
 
 /**
  * Fits a hint inside the frame's measured inner box: picks the largest pixel
- * size whose wrapped lines fit both width and height, then renders every line
- * left-aligned with natural word spacing.
+ * size whose wrapped lines fit both width and height. Small clues (size 4)
+ * are centered; medium/large clues are left-aligned with natural spacing.
  */
 function HintClue({ text }: { text: string }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -127,18 +158,17 @@ function HintClue({ text }: { text: string }) {
     if (box.width <= 8 || box.height <= 8) return null;
     const maxWidth = box.width - 2;
     const maxHeight = box.height - 2;
-    const sizes = [4, 3, 2, 1];
-    for (const size of sizes) {
-      const gap = size === 4 ? 6 : size === 3 ? 4 : size === 2 ? 3 : 2;
+    for (const size of HINT_SIZES) {
+      const gap = hintLineGap(size);
       const lines = wrapHintWords(text, size, maxWidth);
       if (!lines || lines.length === 0) continue;
       const lineHeight = 7 * size;
       const totalHeight = lines.length * lineHeight + (lines.length - 1) * gap;
       if (totalHeight <= maxHeight) return { size, gap, lines };
     }
-    const lines = wrapHintWords(text, 1, maxWidth);
+    const lines = wrapHintWords(text, 0.55, maxWidth);
     if (!lines || lines.length === 0) return null;
-    return { size: 1, gap: 2, lines };
+    return { size: 0.55, gap: 2, lines };
   }, [box.width, box.height, text]);
 
   return (
@@ -161,7 +191,7 @@ function HintClue({ text }: { text: string }) {
             width: '100%',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'flex-start',
+            justifyContent: layout.size === 4 ? 'center' : 'flex-start',
             columnGap: 7 * layout.size,
             whiteSpace: 'nowrap',
             flexShrink: 0,
@@ -688,11 +718,12 @@ export function GameScreen(props: GameScreenProps) {
                 zIndex: 5,
               }}
             >
-              <div style={{ position: 'relative', width: '95%' }}>
+              <div className="pc-hint-frame">
                 <PixelFrame
                   animated
                   width="100%"
-                  innerStyle={{ padding: '16px 10px 8px' }}
+                  style={{ height: '100%', aspectRatio: 'auto' }}
+                  innerStyle={{ padding: 'var(--pc-hint-padding)' }}
                 >
                   <VStack width="100%" height="100%" alignment="center middle" style={{ minHeight: 0 }}>
                     <HintClue text={clueText} />
@@ -705,8 +736,8 @@ export function GameScreen(props: GameScreenProps) {
                   onClick={() => void handleClueClose()}
                   style={{
                     position: 'absolute',
-                    top: '3%',
-                    right: '1.5%',
+                    top: 'calc(3% - 12px)',
+                    right: 'calc(1.5% - 12px)',
                     width: 30,
                     height: 30,
                     padding: 0,

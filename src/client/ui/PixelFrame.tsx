@@ -1,3 +1,4 @@
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 
 export interface PixelFrameProps {
@@ -16,15 +17,15 @@ interface FrameBulbPosition {
   slot: number;
 }
 
-const FRAME_BULB_ASPECT = 840 / 1600;
-const FRAME_BULB_INSET = 0.012;
-const FRAME_BULB_RADIUS = 0.03;
+const FRAME_DEFAULT_ASPECT = 840 / 1600;
+const FRAME_BORDER_RATIO = 0.045;
+const FRAME_BULB_INSET = FRAME_BORDER_RATIO / 2;
+const FRAME_BULB_RADIUS = 0.05 - FRAME_BULB_INSET;
 const FRAME_BULB_COUNT = 32;
 const FRAME_BULB_HALF = FRAME_BULB_COUNT / 2;
 
-/** 32 cabinet-style bulbs spaced evenly along the rounded frame perimeter. */
-function buildFrameBulbs(): FrameBulbPosition[] {
-  const aspect = FRAME_BULB_ASPECT;
+/** 32 cabinet-style bulbs centered on the uniform border band. */
+function buildFrameBulbs(aspect: number): FrameBulbPosition[] {
   const inset = FRAME_BULB_INSET;
   const radius = FRAME_BULB_RADIUS;
   const width = 1 - inset * 2;
@@ -85,26 +86,56 @@ function buildFrameBulbs(): FrameBulbPosition[] {
   });
 }
 
-const FRAME_BULBS = buildFrameBulbs();
-
 /**
- * Retro marquee frame drawn entirely in CSS: rounded red frame, white inner
- * screen, and round cabinet bulbs rotating around the perimeter edge.
+ * Retro marquee frame drawn entirely in CSS: rounded red frame with a uniform
+ * border, white inner screen, and round cabinet bulbs centered on the border.
  */
 export function PixelFrame(props: PixelFrameProps) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [frameSize, setFrameSize] = useState({
+    width: 0,
+    aspect: FRAME_DEFAULT_ASPECT,
+  });
+
+  useLayoutEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const aspect = rect.height / rect.width;
+      setFrameSize((prev) =>
+        Math.abs(prev.width - rect.width) < 0.5 && Math.abs(prev.aspect - aspect) < 0.001
+          ? prev
+          : { width: rect.width, aspect }
+      );
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const bulbs = useMemo(() => buildFrameBulbs(frameSize.aspect), [frameSize.aspect]);
+  const border = frameSize.width > 0 ? frameSize.width * FRAME_BORDER_RATIO : 12;
+  const outerRadius = frameSize.width > 0 ? frameSize.width * 0.05 : 15;
+  const innerRadius = Math.max(2, outerRadius - border * 0.6);
+
   return (
     <div
+      ref={frameRef}
       className={`pc-pixel-frame${props.className ? ` ${props.className}` : ''}`}
       style={{
         position: 'relative',
         width: props.width ?? '100%',
         maxWidth: props.maxWidth ?? '100%',
         aspectRatio: '1600 / 840',
+        borderRadius: outerRadius,
         ...props.style,
       }}
     >
       <div className="pc-pixel-frame-lights" aria-hidden="true">
-        {FRAME_BULBS.map((bulb, index) => (
+        {bulbs.map((bulb, index) => (
           <CabinetBulb
             key={index}
             slot={bulb.slot}
@@ -119,17 +150,17 @@ export function PixelFrame(props: PixelFrameProps) {
       <div
         style={{
           position: 'absolute',
-          top: '8%',
-          bottom: '8%',
-          left: '4.5%',
-          right: '4.5%',
+          top: border,
+          bottom: border,
+          left: border,
+          right: border,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           overflow: 'hidden',
           padding: '4px 6px',
           background: '#fefefd',
-          borderRadius: '2.5% / 4%',
+          borderRadius: innerRadius,
           ...props.innerStyle,
         }}
       >
