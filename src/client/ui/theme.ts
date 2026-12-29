@@ -55,8 +55,6 @@ export const assetUrls = {
   goldTrophy: '/gold_trophy.png',
   silverTrophy: '/silver_trophy.png',
   bronzeTrophy: '/bronze_trophy.png',
-  frame: '/pixelit.png',
-  frameAnim: '/pixelitanime.gif',
 } as const;
 
 export type AssetName = keyof typeof assetUrls;
