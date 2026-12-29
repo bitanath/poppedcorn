@@ -81,6 +81,9 @@ export function GameScreen(props: GameScreenProps) {
   const [celebrating, setCelebrating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [flyingBonuses, setFlyingBonuses] = useState<FlyingBonus[]>([]);
+  const [revealRequest, setRevealRequest] = useState<{ index: number; id: number } | null>(
+    null
+  );
 
   const timerSecondsRef = useRef<HTMLSpanElement>(null);
   const lastClickOriginRef = useRef<GridClickOrigin | null>(null);
@@ -100,8 +103,6 @@ export function GameScreen(props: GameScreenProps) {
 
   const overlayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const answerStrip = Array.from(initialRound.answer);
 
   const notify = useCallback((text: string) => {
     setMessage(text);
@@ -230,6 +231,9 @@ export function GameScreen(props: GameScreenProps) {
         setHighlight({ cell: index, color: 'green' });
       } else {
         setHighlight({ cell: index, color: 'red' });
+        revealingRef.current = true;
+        setRevealing(true);
+        setRevealRequest({ index, id: Date.now() + Math.random() });
       }
 
       const bonusMs =
@@ -356,39 +360,70 @@ export function GameScreen(props: GameScreenProps) {
   };
 
   let letterCursor = 0;
-  const pattern = answerStrip.map((char, i) => {
-    if (/[a-z]/i.test(char)) {
-      const revealed = typed[letterCursor] ?? '';
-      letterCursor += 1;
+  const words = initialRound.answer
+    .split(/\s+/)
+    .filter((word) => word.length > 0)
+    .map((word, wordIndex) => {
+      const chars = Array.from(word).map((char, charIndex) => {
+        if (/[a-z]/i.test(char)) {
+          const revealed = typed[letterCursor] ?? '';
+          letterCursor += 1;
+          return (
+            <div
+              key={`${wordIndex}-${charIndex}`}
+              style={{
+                width: 22,
+                height: 32,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderBottom: `3px solid ${revealed ? palette.gold : 'rgba(255, 213, 198, 0.45)'}`,
+              }}
+            >
+              {revealed ? (
+                <PixelText size={2} color={palette.gold}>
+                  {revealed.toUpperCase()}
+                </PixelText>
+              ) : null}
+            </div>
+          );
+        }
+        return (
+          <PixelText key={`${wordIndex}-${charIndex}`} size={2} color={palette.creamDim}>
+            {char}
+          </PixelText>
+        );
+      });
       return (
         <div
-          key={i}
+          key={wordIndex}
           style={{
-            width: 22,
-            height: 32,
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            borderBottom: `3px solid ${revealed ? palette.gold : 'rgba(255, 213, 198, 0.45)'}`,
+            flexWrap: 'nowrap',
+            flexShrink: 0,
+            whiteSpace: 'nowrap',
           }}
         >
-          {revealed ? (
-            <PixelText size={2} color={palette.gold}>
-              {revealed.toUpperCase()}
-            </PixelText>
-          ) : null}
+          {chars}
         </div>
       );
-    }
-    if (char === ' ') {
-      return <Spacer key={i} width={8} />;
-    }
-    return (
-      <PixelText key={i} size={2} color={palette.creamDim}>
-        {char}
-      </PixelText>
-    );
-  });
+    });
+  const pattern = (
+    <div
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'center',
+        columnGap: 8,
+        rowGap: 4,
+        width: '100%',
+      }}
+    >
+      {words}
+    </div>
+  );
 
   const clueSize = (clueText?.length ?? 0) > 90 ? 1 : 2;
   const controlsDisabled = busy || revealing || celebrating;
@@ -430,6 +465,7 @@ export function GameScreen(props: GameScreenProps) {
             highlight={highlight}
             usedCells={usedCells}
             blocked={controlsDisabled}
+            revealRequest={revealRequest}
             onCellClick={stableCellClick}
             onLettersReady={onLettersReady}
             onRevealStart={handleRevealStart}
@@ -489,9 +525,7 @@ export function GameScreen(props: GameScreenProps) {
           ) : null}
         </div>
 
-        <HStack gap="xsmall" wrap alignment="center" justify="center" width="100%">
-          {pattern}
-        </HStack>
+        {pattern}
       </VStack>
 
       <HStack gap="small" wrap alignment="center middle" justify="center" width="100%">

@@ -124,6 +124,7 @@ interface PosterGridProps {
   highlight: GridHighlight | null;
   usedCells: Set<number>;
   blocked: boolean;
+  revealRequest: { index: number; id: number } | null;
   onCellClick: (index: number, origin: GridClickOrigin | null) => void;
   onLettersReady: (letters: string[]) => void;
   onRevealStart: () => void;
@@ -249,6 +250,7 @@ export const PosterGrid = memo(function PosterGrid({
   highlight,
   usedCells,
   blocked,
+  revealRequest,
   onCellClick,
   onLettersReady,
   onRevealStart,
@@ -423,6 +425,11 @@ export const PosterGrid = memo(function PosterGrid({
     revealTlRef.current = tl;
   }, []);
 
+  useEffect(() => {
+    if (!revealRequest) return;
+    startReveal(revealRequest.index);
+  }, [revealRequest, startReveal]);
+
   const handleCellPress = useCallback(
     (index: number) => {
       if (animatingRef.current || blockedRef.current) return;
@@ -432,9 +439,8 @@ export const PosterGrid = memo(function PosterGrid({
         ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
         : null;
       onCellClickRef.current(index, origin);
-      startReveal(index);
     },
-    [startReveal]
+    []
   );
 
   const rootStyle = {

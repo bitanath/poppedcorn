@@ -302,6 +302,22 @@
   background: transparent;
 }
 
+.pc-banner-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(48, 1fr);
+  grid-template-rows: repeat(16, 1fr);
+}
+
+.pc-banner-tile {
+  background-image: var(--pc-banner-url);
+  background-size: 4800% 1600%;
+  background-repeat: no-repeat;
+  backface-visibility: hidden;
+  transform-origin: 50% 50%;
+}
+
 .pc-slot-reels {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
