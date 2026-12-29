@@ -24,6 +24,7 @@ MOVIE_MASCOTS_PATH = ROOT / "src/server/data/movie-mascots.json"
 MASCOT_ASSETS_PATH = ROOT / "src/server/data/mascot-assets.json"
 POSTERS_DIR = ROOT / "posterhints"
 CLIENT_POSTERS = ROOT / "src/client/public/posters"
+CLIENT_PIXELLATED = ROOT / "src/client/public/pixellated"
 CLIENT_PUBLIC = ROOT / "src/client/public"
 
 
@@ -66,9 +67,21 @@ def main() -> None:
     if missing_webp:
         fail(f"missing built client poster webp: {missing_webp[:10]}")
 
+    missing_pixellated = [
+        m["name"] for m in runtime if not (CLIENT_PIXELLATED / f"{norm(m['name'])}.webp").exists()
+    ]
+    if missing_pixellated:
+        fail(f"missing built pixellated webp: {missing_pixellated[:10]}")
+
     for m in movies:
         if not m.get("clues"):
             fail(f"movie has no clues: {m['name']}")
+        funfact = (m.get("funfact") or "").strip()
+        clue_norms = {norm(c) for c in m.get("clues", []) if c.strip()}
+        if not funfact:
+            fail(f"movie has no funfact: {m['name']}")
+        if norm(funfact) in clue_norms or norm(funfact) == norm(m.get("description", "")):
+            fail(f"funfact recycles a clue/description: {m['name']}")
 
     # Mascot mappings & generated assets.
     if not PAIRS_PATH.exists():
@@ -106,7 +119,7 @@ def main() -> None:
             fail(f"missing built mascot asset for {name}: {path}")
 
     print(
-        f"OK: {len(movies)} canonical movies, all with posterhints, webp posters, and mascot mappings ({len(referenced)} mascot assets)."
+        f"OK: {len(movies)} canonical movies, all with posterhints, webp posters, pixellated art, funfacts, and mascot mappings ({len(referenced)} mascot assets)."
     )
 
 

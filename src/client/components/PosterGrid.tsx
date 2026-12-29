@@ -365,7 +365,7 @@ export const PosterGrid = memo(function PosterGrid({
     };
   }, [poster, answer, seed]);
 
-  // First paint: contracted → expand (0.8s) → contract → expand (0.8s) → contract.
+  // First paint: contracted → expand (0.8s) → contract.
   useLayoutEffect(() => {
     if (!grid || introDoneRef.current) return;
     const root = rootRef.current;
@@ -396,7 +396,6 @@ export const PosterGrid = memo(function PosterGrid({
     });
 
     tl.to({}, { duration: 0.12 });
-    appendExpandContractCycle(tl, gridEl, cells, 'center');
     appendExpandContractCycle(tl, gridEl, cells, 'center');
 
     introTlRef.current = tl;

@@ -21,7 +21,14 @@ import type {
   SubmitResponse,
   TimeResponse,
 } from '../shared/api';
-import { MOVIES, getMovieByHash, movieMascot, moviePoster, randomMovie } from './content';
+import {
+  MOVIES,
+  getMovieByHash,
+  movieMascot,
+  moviePixellated,
+  moviePoster,
+  randomMovie,
+} from './content';
 import type { Movie } from './content';
 import { buildDailyCongratsMessage, pickHintForDay, warmHintPool } from './llm';
 import {
@@ -319,6 +326,7 @@ async function finalizeRound(params: {
     name: movie.name,
     funfact: movie.funfact,
     poster: moviePoster(movie),
+    pixellated: moviePixellated(movie),
     clue: round.clue,
   };
 

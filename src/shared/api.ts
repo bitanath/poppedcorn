@@ -38,6 +38,7 @@ export interface RevealedSolution {
   name: string;
   funfact: string;
   poster: string;
+  pixellated: string;
   clue: string;
 }
 
@@ -109,6 +110,10 @@ export function posterKey(name: string): string {
 
 export function posterPath(name: string): string {
   return `/posters/${posterKey(name)}.webp`;
+}
+
+export function pixellatedPath(name: string): string {
+  return `/pixellated/${posterKey(name)}.webp`;
 }
 
 /** Letters used in the gameplay letter bank (a-z only). */

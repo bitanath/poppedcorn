@@ -76,6 +76,7 @@ export function GameScreen(props: GameScreenProps) {
   const [overlay, setOverlay] = useState<{ kind: 'hint' | 'time' } | null>(null);
   const [busy, setBusy] = useState(false);
   const [revealing, setRevealing] = useState(false);
+  const [celebrating, setCelebrating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [flyingBonuses, setFlyingBonuses] = useState<FlyingBonus[]>([]);
 
@@ -143,15 +144,33 @@ export function GameScreen(props: GameScreenProps) {
     setRevealing(true);
   }, []);
 
+  const startCorrectCelebration = useCallback(
+    (pending: SubmitResponse) => {
+      // Same kernel→popcorn pop as the hint powerup before the Correct screen.
+      setCelebrating(true);
+      setOverlay({ kind: 'hint' });
+      if (overlayTimerRef.current) clearTimeout(overlayTimerRef.current);
+      overlayTimerRef.current = setTimeout(() => {
+        setOverlay(null);
+        overlayTimerRef.current = null;
+        finishWithResult(pending);
+      }, 3000);
+    },
+    [finishWithResult]
+  );
+
   const handleRevealEnd = useCallback(() => {
     revealingRef.current = false;
     setRevealing(false);
     const pending = pendingResultRef.current;
-    if (pending) {
-      pendingResultRef.current = null;
+    if (!pending) return;
+    pendingResultRef.current = null;
+    if (pending.correct) {
+      startCorrectCelebration(pending);
+    } else {
       finishWithResult(pending);
     }
-  }, [finishWithResult]);
+  }, [finishWithResult, startCorrectCelebration]);
 
   const handleExpireRef = useRef<() => void>(() => {});
 
@@ -248,6 +267,8 @@ export function GameScreen(props: GameScreenProps) {
         finishedRef.current = true;
         if (revealingRef.current) {
           pendingResultRef.current = res.result;
+        } else if (res.result.correct) {
+          startCorrectCelebration(res.result);
         } else {
           finishWithResult(res.result);
         }
@@ -369,7 +390,7 @@ export function GameScreen(props: GameScreenProps) {
   });
 
   const clueSize = (clueText?.length ?? 0) > 90 ? 1 : 2;
-  const controlsDisabled = busy || revealing;
+  const controlsDisabled = busy || revealing || celebrating;
 
   return (
     <Screen gap="small" padding="small">

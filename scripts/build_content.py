@@ -36,11 +36,15 @@ MASCOT_OUT = ROOT / "src/client/public/mascots"
 MASCOT_HEIGHT = 128
 POSTER_SRC = ROOT / "posterhints"
 POSTER_OUT = ROOT / "src/client/public/posters"
+PIXELLATED_SRC = ROOT / "assets/pixellated"
+PIXELLATED_OUT = ROOT / "src/client/public/pixellated"
 ASSETS_SRC = ROOT / "assets"
 PUBLIC_OUT = ROOT / "src/client/public"
 
 POSTER_SIZE = 512
 POSTER_QUALITY = 62
+PIXELLATED_WIDTH = 560
+PIXELLATED_QUALITY = 55
 
 UI_ASSETS = [
     "logo.png",
@@ -176,43 +180,48 @@ def main() -> None:
         img.save(out, "WEBP", quality=POSTER_QUALITY, method=4)
         total += out.stat().st_size
 
+    # Compress pixellated landscape art for the correct-reveal scene.
+    PIXELLATED_OUT.mkdir(parents=True, exist_ok=True)
+    for stale in PIXELLATED_OUT.glob("*.webp"):
+        stale.unlink()
+    missing_pixellated: list[str] = []
+    total_pixellated = 0
+    for movie in canonical:
+        src = PIXELLATED_SRC / f"{norm(movie['name'])}.png"
+        if not src.exists():
+            missing_pixellated.append(movie["name"])
+            continue
+        img = Image.open(src)
+        height = max(1, round(img.height * PIXELLATED_WIDTH / img.width))
+        has_alpha = "A" in img.getbands()
+        img = img.convert("RGBA" if has_alpha else "RGB")
+        img = img.resize((PIXELLATED_WIDTH, height), Image.LANCZOS)
+        if has_alpha:
+            flat = Image.new("RGB", img.size, (0, 0, 0))
+            flat.paste(img, mask=img.getchannel("A"))
+            img = flat
+        out = PIXELLATED_OUT / f"{norm(movie['name'])}.webp"
+        img.save(out, "WEBP", quality=PIXELLATED_QUALITY, method=4)
+        total_pixellated += out.stat().st_size
+    if missing_pixellated:
+        raise SystemExit(
+            f"Missing pixellated art for {len(missing_pixellated)} movies: {missing_pixellated[:10]}"
+        )
+
     # Copy selected UI art.
     for name in UI_ASSETS:
         src = ASSETS_SRC / name
         if src.exists():
             shutil.copy2(src, PUBLIC_OUT / name)
 
-    # Compact confetti for the celebration screen (2.3 MB source -> ~80 KB).
-    confetti_src = ASSETS_SRC / "confetti.gif"
-    if confetti_src.exists():
-        anim = Image.open(confetti_src)
-        frames = getattr(anim, "n_frames", 1)
-        step = max(1, frames // 20)
-        times = list(range(0, frames, step))[:20]
-        out_frames = []
-        durations = []
-        for idx in times:
-            anim.seek(idx)
-            frame = anim.convert("P", palette=Image.ADAPTIVE, colors=64).resize(
-                (200, 200), Image.NEAREST
-            )
-            out_frames.append(frame)
-            durations.append(anim.info.get("duration", 60))
-        if out_frames:
-            out_frames[0].save(
-                PUBLIC_OUT / "confetti.gif",
-                save_all=True,
-                append_images=out_frames[1:],
-                duration=durations,
-                loop=0,
-                optimize=True,
-            )
-
     build_mascots()
 
     print(f"Canonical movies: {len(canonical)}")
     print(f"Runtime movies JSON: {RUNTIME_MOVIES_PATH.stat().st_size / 1024:.0f} KB")
     print(f"Poster webp: {len(canonical)} files, {total / 1e6:.1f} MB")
+    print(
+        f"Pixellated webp: {len(canonical)} files, {total_pixellated / 1e6:.1f} MB"
+    )
 
 
 if __name__ == "__main__":

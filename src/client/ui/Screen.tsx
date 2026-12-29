@@ -51,26 +51,7 @@ export function Screen({
           pointerEvents: 'none',
         }}
       />
-      {celebrate ? (
-        <>
-          <Sunburst size="190%" duration={24} opacity={0.8} />
-          <img
-            src={assetUrls.confetti}
-            alt=""
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              opacity: 0.5,
-              imageRendering: 'pixelated',
-              pointerEvents: 'none',
-            }}
-          />
-        </>
-      ) : null}
+      {celebrate ? <Sunburst size="190%" duration={24} opacity={0.8} /> : null}
       <div
         aria-hidden="true"
         style={{

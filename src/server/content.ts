@@ -2,7 +2,7 @@ import moviesJson from './data/movies.json';
 import mascotPairsJson from './data/mascot-pairs.json';
 import movieMascotsJson from './data/movie-mascots.json';
 import mascotAssetsJson from './data/mascot-assets.json';
-import { posterPath } from '../shared/api';
+import { pixellatedPath, posterPath } from '../shared/api';
 
 export interface Movie {
   name: string;
@@ -52,6 +52,10 @@ export function getMovieByName(name: string): Movie | undefined {
 
 export function moviePoster(movie: Movie): string {
   return posterPath(movie.name);
+}
+
+export function moviePixellated(movie: Movie): string {
+  return pixellatedPath(movie.name);
 }
 
 export function movieMascot(movie: Movie): MascotUrls {

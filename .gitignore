@@ -13,6 +13,7 @@ assets/
 posterhints/
 mascots/
 src/client/public/posters/
+src/client/public/pixellated/
 src/client/public/mascots/
 src/server/movies_all.json
 src/server/data/movies.json

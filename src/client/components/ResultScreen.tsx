@@ -17,14 +17,12 @@ interface ResultScreenProps {
   result: SubmitResponse;
   loggedIn: boolean;
   onNext: () => void;
-  onHome: () => void;
-  onShare: () => void;
   onLeaderboard: () => void;
   onLogin: () => void;
 }
 
 export function ResultScreen(props: ResultScreenProps) {
-  const { result, loggedIn, onNext, onHome, onShare, onLeaderboard, onLogin } = props;
+  const { result, loggedIn, onNext, onLeaderboard, onLogin } = props;
   const { correct, points, solution, levelUp, message } = result;
 
   return (
@@ -61,12 +59,13 @@ export function ResultScreen(props: ResultScreenProps) {
       {correct && solution ? (
         <PixelPanel tone="dark" padding="medium" fullWidth>
           <VStack gap="small" alignment="center middle" width="100%">
-            <PixelFrame maxWidth={320}>
+            <PixelFrame width="100%" innerStyle={{ padding: 0, background: '#000' }}>
               <PixelImage
-                src={solution.poster}
+                src={solution.pixellated}
                 alt={solution.name}
+                width="100%"
                 height="100%"
-                style={{ maxHeight: '100%', width: 'auto' }}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 pixelated
               />
             </PixelFrame>
@@ -106,20 +105,12 @@ export function ResultScreen(props: ResultScreenProps) {
         </PixelPanel>
       )}
 
-      <HStack gap="small" wrap alignment="center middle" justify="center" width="100%">
-        {correct ? (
-          <PixelButton appearance="media" size="sm" icon="mcg" onPress={onShare}>
-            Share Result
-          </PixelButton>
-        ) : null}
-        <PixelButton appearance="primary" size="sm" icon="popcorn" onPress={onNext}>
-          Next Movie
-        </PixelButton>
-        <PixelButton appearance="media" size="sm" icon="goldTrophy" onPress={onLeaderboard}>
+      <HStack gap="small" alignment="center middle" justify="space-between" width="100%">
+        <PixelButton appearance="media" size="sm" icon="mcg" onPress={onLeaderboard}>
           Leaderboard
         </PixelButton>
-        <PixelButton appearance="ghost" size="sm" onPress={onHome}>
-          Home
+        <PixelButton appearance="primary" size="sm" icon="popcorn" onPress={onNext}>
+          Next Movie
         </PixelButton>
       </HStack>
     </Screen>

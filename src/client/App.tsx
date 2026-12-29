@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  context,
-  getShareData,
-  showLoginPrompt,
-  showShareSheet,
-} from '@devvit/web/client';
+import { context, getShareData, showLoginPrompt } from '@devvit/web/client';
 import type {
   InitResponse,
   PowerupCounts,
@@ -153,18 +148,6 @@ export function App() {
     setProfile((prev) => (prev ? { ...prev, powerups: counts } : prev));
   }, []);
 
-  const handleShare = useCallback(async () => {
-    if (!result || !result.correct || !result.solution) return;
-    try {
-      await showShareSheet({
-        title: 'Popped Corn',
-        text: `I guessed "${result.solution.name}" in Popped Corn${result.points > 0 ? ` for +${result.points} points` : ''}! Can you beat the timer? 🍿`,
-      });
-    } catch {
-      notify('SHARING UNAVAILABLE RIGHT NOW');
-    }
-  }, [result, notify]);
-
   const handleLogin = useCallback(() => {
     showLoginPrompt();
   }, []);
@@ -230,8 +213,6 @@ export function App() {
           result={result}
           loggedIn={loggedIn}
           onNext={() => void startRound(undefined)}
-          onHome={() => setView('home')}
-          onShare={() => void handleShare()}
           onLeaderboard={() => setView('leaderboard')}
           onLogin={handleLogin}
         />
