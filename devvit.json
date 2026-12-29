@@ -1,0 +1,85 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "popped-corn-game",
+  "post": {
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": {
+        "inline": true,
+        "entry": "splash.html"
+      },
+      "game": {
+        "entry": "game.html"
+      },
+      "daily": {
+        "entry": "daily.html"
+      }
+    }
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "permissions": {
+    "redis": true,
+    "http": {
+      "enable": true,
+      "domains": ["generativelanguage.googleapis.com"]
+    }
+  },
+  "settings": {
+    "global": {
+      "geminiApiKey": {
+        "type": "string",
+        "label": "Gemini API Key",
+        "helpText": "Free-tier key from https://aistudio.google.com/api-keys. Used server-side to generate cryptic clue variants.",
+        "isSecret": true
+      }
+    }
+  },
+  "sourceIgnores": [
+    "assets/",
+    "posterhints/",
+    "mascots/",
+    ".venv/",
+    "dist/"
+  ],
+  "triggers": {
+    "onAppInstall": "/internal/triggers/on-app-install",
+    "onAppUpgrade": "/internal/triggers/on-app-upgrade"
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-post": {
+        "endpoint": "/internal/cron/daily",
+        "cron": "0 0 * * *"
+      },
+      "hint-refresh": {
+        "endpoint": "/internal/cron/hint-refresh",
+        "cron": "*/6 * * * *"
+      }
+    }
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Create Popped Corn post",
+        "description": "Submit a new Popped Corn game post",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-create"
+      },
+      {
+        "label": "Post daily Popped Corn puzzle now",
+        "description": "Run the daily puzzle text-post job immediately",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/daily-test"
+      }
+    ]
+  },
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "npm run validate:content && vite build"
+  }
+}

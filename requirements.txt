@@ -1,0 +1,3 @@
+# Python tooling only. Install inside the project-local .venv:
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+Pillow==13.0.0

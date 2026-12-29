@@ -1,0 +1,43 @@
+{
+  "private": true,
+  "name": "poppedcorn",
+  "version": "0.2.2",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "scripts": {
+    "build": "npm run validate:content && npm run codegen && vite build",
+    "codegen": "panda codegen",
+    "content": ".venv/bin/python scripts/build_content.py",
+    "dev": "devvit playtest",
+    "deploy": "npm run test:types && npm run build && devvit upload",
+    "launch": "npm run deploy && devvit publish",
+    "login": "devvit login",
+    "test:types": "npm run codegen && tsc --build",
+    "test:unit": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test \"src/**/*.test.ts\"",
+    "validate:content": ".venv/bin/python scripts/validate_content.py"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "dependencies": {
+    "@devvit/start": "0.15.8",
+    "@devvit/web": "0.15.8",
+    "@hono/node-server": "2.1.11",
+    "devvit": "0.15.8",
+    "gsap": "3.15.1",
+    "hono": "5.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@pandacss/dev": "2.8.0",
+    "@pandacss/preset-base": "2.8.0",
+    "@pandacss/preset-panda": "2.8.0",
+    "@types/node": "^24.13.3",
+    "@types/react": "19.3.1",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.2"
+  }
+}

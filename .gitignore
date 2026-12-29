@@ -1,0 +1,21 @@
+node_modules
+.DS_Store
+dist
+.env
+.venv
+__pycache__
+*.log
+*.tsbuildinfo
+src/client/styled-system
+
+# Local-only content data and media (not published to source repo)
+assets/
+posterhints/
+mascots/
+src/client/public/posters/
+src/client/public/mascots/
+src/server/movies_all.json
+src/server/data/movies.json
+src/server/data/movie-mascots.json
+src/server/data/mascot-pairs.json
+src/server/data/mascot-assets.json
