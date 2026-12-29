@@ -24,23 +24,23 @@ const BULB_STEP_SECONDS = 0.14;
 function buildBulbs(): BulbPosition[] {
   const bulbs: BulbPosition[] = [];
 
-  // Clockwise order around the perimeter; opposite bulbs share a slot so
+  // Clockwise order around the thin frame; opposite bulbs share a slot so
   // two lights on opposite sides are lit together and rotate around the frame.
   for (let i = 0; i < TOP_COUNT; i += 1) {
     const x = 8 + (84 * i) / (TOP_COUNT - 1);
-    bulbs.push({ x, y: 7.2, slot: i });
+    bulbs.push({ x, y: 4, slot: i });
   }
   for (let i = 0; i < SIDE_COUNT; i += 1) {
-    const y = 24 + (52 * i) / (SIDE_COUNT - 1);
-    bulbs.push({ x: 94.8, y, slot: TOP_COUNT + i });
+    const y = 18 + (64 * i) / (SIDE_COUNT - 1);
+    bulbs.push({ x: 97.75, y, slot: TOP_COUNT + i });
   }
   for (let i = 0; i < TOP_COUNT; i += 1) {
     const x = 92 - (84 * i) / (TOP_COUNT - 1);
-    bulbs.push({ x, y: 92.8, slot: (TOP_COUNT + SIDE_COUNT + i) % HALF_BULBS });
+    bulbs.push({ x, y: 96, slot: (TOP_COUNT + SIDE_COUNT + i) % HALF_BULBS });
   }
   for (let i = 0; i < SIDE_COUNT; i += 1) {
-    const y = 76 - (52 * i) / (SIDE_COUNT - 1);
-    bulbs.push({ x: 5.2, y, slot: (TOP_COUNT * 2 + SIDE_COUNT + i) % HALF_BULBS });
+    const y = 82 - (64 * i) / (SIDE_COUNT - 1);
+    bulbs.push({ x: 2.25, y, slot: (TOP_COUNT * 2 + SIDE_COUNT + i) % HALF_BULBS });
   }
 
   return bulbs;
@@ -82,17 +82,17 @@ export function PixelFrame(props: PixelFrameProps) {
       <div
         style={{
           position: 'absolute',
-          top: '15%',
-          bottom: '15%',
-          left: '10.5%',
-          right: '10.5%',
+          top: '8%',
+          bottom: '8%',
+          left: '4.5%',
+          right: '4.5%',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           overflow: 'hidden',
           padding: '4px 6px',
           background: '#fefefd',
-          borderRadius: '3% / 5%',
+          borderRadius: '2.5% / 4%',
           ...props.innerStyle,
         }}
       >

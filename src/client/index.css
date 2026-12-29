@@ -156,8 +156,8 @@
 
 /* ---------- CSS marquee frame (replaces pixelitanime.gif) ---------- */
 .pc-pixel-frame {
-  background: linear-gradient(180deg, #e02b2b 0%, #c41616 55%, #9c0d0d 100%);
-  border-radius: 6% / 10%;
+  background: linear-gradient(180deg, #8f1515 0%, #710c0c 55%, #570606 100%);
+  border-radius: 4% / 7%;
   box-sizing: border-box;
 }
 
@@ -172,7 +172,7 @@
   width: 5px;
   height: 5px;
   transform: translate(-50%, -50%);
-  background: #f0b429;
+  background: #c98a1b;
   animation-name: pc-frame-bulb-pulse;
   animation-timing-function: steps(1, end);
   animation-iteration-count: infinite;
@@ -186,7 +186,7 @@
   }
   8%,
   100% {
-    background: #f0b429;
+    background: #c98a1b;
     transform: translate(-50%, -50%) scale(1);
   }
 }
