@@ -13,7 +13,7 @@ interface DailyPostData {
   dailyDate?: string | undefined;
 }
 
-const REEL_ITEM_HEIGHT = 34;
+const REEL_ITEM_HEIGHT = 59;
 const REEL_COPIES = 3;
 const SPIN_LOOPS = 2;
 const BULB_COUNT = 8;
