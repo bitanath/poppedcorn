@@ -10,48 +10,86 @@ export interface PixelFrameProps {
   innerStyle?: CSSProperties;
 }
 
-interface BulbPosition {
-  x: number;
-  y: number;
+interface FrameBulbPosition {
+  xPct: number;
+  yPct: number;
   slot: number;
 }
 
-const TOP_COUNT = 10;
-const SIDE_COUNT = 4;
-const HALF_BULBS = TOP_COUNT + SIDE_COUNT;
-const BULB_STEP_SECONDS = 0.14;
+const FRAME_BULB_ASPECT = 840 / 1600;
+const FRAME_BULB_INSET = 0.012;
+const FRAME_BULB_RADIUS = 0.03;
+const FRAME_BULB_COUNT = 32;
+const FRAME_BULB_HALF = FRAME_BULB_COUNT / 2;
 
-function buildBulbs(): BulbPosition[] {
-  const bulbs: BulbPosition[] = [];
+/** 32 cabinet-style bulbs spaced evenly along the rounded frame perimeter. */
+function buildFrameBulbs(): FrameBulbPosition[] {
+  const aspect = FRAME_BULB_ASPECT;
+  const inset = FRAME_BULB_INSET;
+  const radius = FRAME_BULB_RADIUS;
+  const width = 1 - inset * 2;
+  const height = aspect - inset * 2;
+  const topLen = Math.max(0, width - radius * 2);
+  const sideLen = Math.max(0, height - radius * 2);
+  const arcLen = (Math.PI * radius) / 2;
+  const totalLen = topLen * 2 + sideLen * 2 + arcLen * 4;
 
-  // Clockwise order around the thin frame; opposite bulbs share a slot so
-  // two lights on opposite sides are lit together and rotate around the frame.
-  for (let i = 0; i < TOP_COUNT; i += 1) {
-    const x = 8 + (84 * i) / (TOP_COUNT - 1);
-    bulbs.push({ x, y: 4, slot: i });
-  }
-  for (let i = 0; i < SIDE_COUNT; i += 1) {
-    const y = 18 + (64 * i) / (SIDE_COUNT - 1);
-    bulbs.push({ x: 97.75, y, slot: TOP_COUNT + i });
-  }
-  for (let i = 0; i < TOP_COUNT; i += 1) {
-    const x = 92 - (84 * i) / (TOP_COUNT - 1);
-    bulbs.push({ x, y: 96, slot: (TOP_COUNT + SIDE_COUNT + i) % HALF_BULBS });
-  }
-  for (let i = 0; i < SIDE_COUNT; i += 1) {
-    const y = 82 - (64 * i) / (SIDE_COUNT - 1);
-    bulbs.push({ x: 2.25, y, slot: (TOP_COUNT * 2 + SIDE_COUNT + i) % HALF_BULBS });
-  }
+  const pointAt = (distance: number): { x: number; y: number } => {
+    let d = ((distance % totalLen) + totalLen) % totalLen;
+    if (d <= topLen) return { x: inset + radius + d, y: inset };
+    d -= topLen;
+    if (d <= arcLen) {
+      const angle = -Math.PI / 2 + (d / arcLen) * (Math.PI / 2);
+      return {
+        x: 1 - inset - radius + Math.cos(angle) * radius,
+        y: inset + radius + Math.sin(angle) * radius,
+      };
+    }
+    d -= arcLen;
+    if (d <= sideLen) return { x: 1 - inset, y: inset + radius + d };
+    d -= sideLen;
+    if (d <= arcLen) {
+      const angle = (d / arcLen) * (Math.PI / 2);
+      return {
+        x: 1 - inset - radius + Math.cos(angle) * radius,
+        y: aspect - inset - radius + Math.sin(angle) * radius,
+      };
+    }
+    d -= arcLen;
+    if (d <= topLen) return { x: 1 - inset - radius - d, y: aspect - inset };
+    d -= topLen;
+    if (d <= arcLen) {
+      const angle = Math.PI / 2 + (d / arcLen) * (Math.PI / 2);
+      return {
+        x: inset + radius + Math.cos(angle) * radius,
+        y: aspect - inset - radius + Math.sin(angle) * radius,
+      };
+    }
+    d -= arcLen;
+    if (d <= sideLen) return { x: inset, y: aspect - inset - radius - d };
+    d -= sideLen;
+    const angle = Math.PI + (d / arcLen) * (Math.PI / 2);
+    return {
+      x: inset + radius + Math.cos(angle) * radius,
+      y: inset + radius + Math.sin(angle) * radius,
+    };
+  };
 
-  return bulbs;
+  return Array.from({ length: FRAME_BULB_COUNT }, (_, index) => {
+    const point = pointAt(((index + 0.5) / FRAME_BULB_COUNT) * totalLen);
+    return {
+      xPct: point.x * 100,
+      yPct: (point.y / aspect) * 100,
+      slot: index % FRAME_BULB_HALF,
+    };
+  });
 }
 
-const BULBS = buildBulbs();
-const FRAME_CYCLE_SECONDS = HALF_BULBS * BULB_STEP_SECONDS;
+const FRAME_BULBS = buildFrameBulbs();
 
 /**
  * Retro marquee frame drawn entirely in CSS: rounded red frame, white inner
- * screen, and pixel lights with two opposite bulbs rotating around the edge.
+ * screen, and round cabinet bulbs rotating around the perimeter edge.
  */
 export function PixelFrame(props: PixelFrameProps) {
   return (
@@ -66,15 +104,14 @@ export function PixelFrame(props: PixelFrameProps) {
       }}
     >
       <div className="pc-pixel-frame-lights" aria-hidden="true">
-        {BULBS.map((bulb, index) => (
-          <span
+        {FRAME_BULBS.map((bulb, index) => (
+          <CabinetBulb
             key={index}
-            className="pc-pixel-frame-bulb"
+            slot={bulb.slot}
             style={{
-              left: `${bulb.x}%`,
-              top: `${bulb.y}%`,
-              animationDelay: `-${(bulb.slot * BULB_STEP_SECONDS).toFixed(2)}s`,
-              animationDuration: `${FRAME_CYCLE_SECONDS.toFixed(2)}s`,
+              position: 'absolute',
+              left: `calc(${bulb.xPct}% - 3px)`,
+              top: `calc(${bulb.yPct}% - 3px)`,
             }}
           />
         ))}

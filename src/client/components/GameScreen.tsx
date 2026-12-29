@@ -154,25 +154,29 @@ function HintClue({ text }: { text: string }) {
         overflow: 'hidden',
       }}
     >
-      {layout?.lines.map((line, lineIndex) => (
-        <div
-          key={lineIndex}
-          style={{
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: line.length > 1 ? 'space-between' : 'center',
-            whiteSpace: 'nowrap',
-            flexShrink: 0,
-          }}
-        >
-          {line.map((word, wordIndex) => (
-            <PixelText key={wordIndex} size={layout.size} color="#3a0a0a">
-              {word}
-            </PixelText>
-          ))}
-        </div>
-      ))}
+      {layout?.lines.map((line, lineIndex) => {
+        const stretch = lineIndex === layout.lines.length - 1 && line.length > 1;
+        return (
+          <div
+            key={lineIndex}
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: stretch ? 'space-between' : 'flex-start',
+              columnGap: stretch ? undefined : 7 * layout.size,
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+            }}
+          >
+            {line.map((word, wordIndex) => (
+              <PixelText key={wordIndex} size={layout.size} color="#3a0a0a">
+                {word}
+              </PixelText>
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }

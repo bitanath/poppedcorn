@@ -171,30 +171,6 @@
   pointer-events: none;
 }
 
-.pc-pixel-frame-bulb {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  transform: translate(-50%, -50%);
-  background: #c98a1b;
-  animation-name: pc-frame-bulb-pulse;
-  animation-timing-function: steps(1, end);
-  animation-iteration-count: infinite;
-}
-
-@keyframes pc-frame-bulb-pulse {
-  0%,
-  7% {
-    background: #fff6b0;
-    transform: translate(-50%, -50%) scale(1.2);
-  }
-  8%,
-  100% {
-    background: #c98a1b;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
 /* ---------- Shared dark-red cabinet frame (daily slots + result art) ---------- */
 .pc-cabinet-frame {
   position: relative;

@@ -81,9 +81,11 @@ function forbiddenLetters(cell: number, letters: string[]): Set<string> {
  *   unused pure-black poster cell when possible. Only when a title letter
  *   cannot be placed on any pure-black cell is the fewest needed non-black
  *   fallback cells used (ordered darkest-first by fallbackOrder).
- * - Additional (decoy) letters are supplied only on remaining pure-black
- *   cells, at most as many as the title has letters. Every other cell stays
- *   blank.
+ * - When there are enough pure-black cells to contain the title letters,
+ *   every remaining pure-black cell gets a decoy letter.
+ * - When there are too few pure-black cells, after placing the title letters
+ *   at most as many decoy letters as the title has letters are supplied (on
+ *   remaining cells); every other cell stays blank.
  * - Any two letter cells within a 3x3 neighborhood (Chebyshev distance <= 2)
  *   get different letters. Blank cells count as a different letter, so they
  *   never conflict with neighboring letters.
@@ -131,6 +133,7 @@ export function createGridLayout(
     for (let i = 0; i < count; i += 1) titleSequence.push(letter);
   }
 
+  const shortage = primary.length < titleCount;
   const minimumFallback = Math.max(0, titleCount - primary.length);
   let bestLetters: string[] | null = null;
   let bestFallbackCount = Infinity;
@@ -172,13 +175,21 @@ export function createGridLayout(
     }
     if (!ok) continue;
 
-    // 2) Additional decoys: at most as many as the title letters, on
-    //    remaining pure-black cells only. Leave every other cell blank.
-    const decoyCells = shuffle(
+    // 2) Decoys:
+    //    - Enough black cells: fill ALL remaining pure-black cells.
+    //    - Too few black cells: supply at most as many decoys as title letters
+    //      (remaining black cells first, then darkest non-black cells), leave
+    //      all other cells blank.
+    const remainingPrimary = shuffle(
       primary.filter((cell) => !used.has(cell)),
       rand
     );
-    const decoyTarget = Math.min(titleCount, decoyCells.length);
+    const decoyCells = shortage
+      ? [...remainingPrimary, ...fallbackCandidates.filter((cell) => !used.has(cell))]
+      : remainingPrimary;
+    const decoyTarget = shortage
+      ? Math.min(titleCount, decoyCells.length)
+      : decoyCells.length;
     for (let i = 0; i < decoyTarget; i += 1) {
       const cell = decoyCells[i]!;
       const forbidden = forbiddenLetters(cell, letters);
@@ -219,9 +230,13 @@ export function createGridLayout(
     used.add(cell);
   }
   const remainingPrimary = primary.filter((cell) => !used.has(cell));
-  const decoyTarget = Math.min(titleCount, remainingPrimary.length);
-  for (let i = 0; i < decoyTarget; i += 1) {
-    const cell = remainingPrimary[i]!;
+  const decoyCells = shortage
+    ? [
+        ...remainingPrimary,
+        ...fallbackCandidates.filter((cell) => !used.has(cell)),
+      ].slice(0, titleCount)
+    : remainingPrimary;
+  for (const cell of decoyCells) {
     const forbidden = forbiddenLetters(cell, letters);
     const pick = ALPHABET.split('').find((letter) => !forbidden.has(letter));
     if (pick) letters[cell] = pick;
