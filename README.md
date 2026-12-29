@@ -62,7 +62,7 @@ For local playtesting, `devvit playtest` requires a small test subreddit you mod
 - `posterhints/` holds the 1024×1024 source poster hints — every movie must have a matching `<normalized-name>.jpg`; `scripts/validate_content.py` enforces 1:1 coverage.
 - `src/server/data/mascot-pairs.json` maps each kernel mascot filename to its matching popcorn mascot; `src/server/data/movie-mascots.json` assigns every movie a kernel mascot.
 - `scripts/build_content.py` writes `src/server/data/movies.json` (runtime data with emoji), `src/client/public/posters/*.webp` (384px WebP hints), and trimmed/compressed mascot WebPs + `mascot-assets.json` so the app bundle stays under Devvit's 32 MB cap.
-- Originals in `assets/`, `posterhints/`, and `mascots/` are excluded from the app review source archive via `sourceIgnores`.
+- Originals in `assets/`, `posterhints/`, and `mascots/` are excluded from the app review source archive via `sourceIgnores`. Movie data JSON, posters, and mascots are also gitignored and local-only — run `.venv/bin/python scripts/build_content.py` after restoring the original content files.
 
 ### Fetch Domains
 The following domain is requested for this app:
