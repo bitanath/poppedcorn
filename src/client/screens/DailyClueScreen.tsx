@@ -1,6 +1,6 @@
 import { context, requestExpandedMode } from '@devvit/web/client';
 import type { MouseEvent } from 'react';
-import { PixelButton, PixelParagraph, VStack, assetUrls, palette } from '../ui';
+import { PixelButton, PixelFrame, PixelParagraph, VStack, assetUrls } from '../ui';
 
 interface DailyPostData {
   dailyPost?: boolean | undefined;
@@ -75,26 +75,30 @@ export function DailyClueScreen() {
         }}
       >
         <VStack gap="medium" alignment="center middle" width="100%">
-          <PixelParagraph
-            text={clue}
-            size={2}
-            color={palette.cream}
-            align="center"
-            maxChars={30}
-          />
-          {emoji ? (
-            <div
-              aria-label="Emoji hints"
-              style={{
-                fontSize: 26,
-                lineHeight: 1.25,
-                letterSpacing: 4,
-                textAlign: 'center',
-              }}
-            >
-              {emoji}
-            </div>
-          ) : null}
+          <PixelFrame animated width="100%">
+            <VStack gap="small" alignment="center middle" width="100%">
+              <PixelParagraph
+                text={clue}
+                size={2}
+                color="#000000"
+                align="center"
+                maxChars={30}
+              />
+              {emoji ? (
+                <div
+                  aria-label="Emoji hints"
+                  style={{
+                    fontSize: 26,
+                    lineHeight: 1.25,
+                    letterSpacing: 4,
+                    textAlign: 'center',
+                  }}
+                >
+                  {emoji}
+                </div>
+              ) : null}
+            </VStack>
+          </PixelFrame>
           <PixelButton appearance="primary" size="md" icon="popcorn" onPress={launch}>
             Play In Popped Corn
           </PixelButton>

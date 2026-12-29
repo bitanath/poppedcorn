@@ -21,7 +21,7 @@ Playing logged out works; sign in to save progress, powerups and leaderboard sco
 - Built on **Devvit Web** (React 19 + Vite 8 + TypeScript + custom CSS client, Hono Node server, `devvit.json`).
 - 1004 canonical movies with cryptic clues, fun facts, emoji hints, bait-title letter banks, and a matching poster hint image for every movie.
 - Server-authoritative 120s round timer, per-letter click validation/penalties, and powerup inventory; Redis-backed profiles, leaderboards, seen list, snoovatar cache and daily post state.
-- Mascot system: `mascots/kernel` ↔ `mascots/popcorn` matched via `src/server/data/mascot-pairs.json` and per-movie assignment in `src/server/data/movie-mascots.json` (both human-editable).
+- Mascot system: `assets/mascots/kernel` ↔ `assets/mascots/popcorn` matched via `src/server/data/mascot-pairs.json` and per-movie assignment in `src/server/data/movie-mascots.json` (both human-editable).
 - Daily cron (`/internal/cron/daily`, daily 00:00 UTC) posts a native text post with a daily-rotated clue + emoji + deep link to the exact movie; moderator menu item "Post daily Popped Corn puzzle now" runs it on demand.
 - LLM hints via Google Gemini `gemini-3.5-flash-lite` (free tier, high temperature), read from a server-side secret; one request generates 4 cryptic variants with movie context (title, original clue, fun fact, similar titles, emoji), excluding the previous batch to avoid repeats. Hints are cached denormalized in `app:llm_hints` (`{movieHash}:{slot}` → `{movieHash, hint, cachedAt, model}`) for 4 days. Each movie's pool is original + 4 variants, rotated by UTC day number so the same hint never appears on consecutive days; one hint is selected server-side per round. Falls back to stale cache or the original clue if unset/unavailable.
 - Staggered hint prewarm cron (`/internal/cron/hint-refresh`, every 6 minutes, one movie per tick, ~240 requests/day, 400/day Pacific-aligned budget cap) refreshes stale movies around the 4-day window.
@@ -60,10 +60,10 @@ For local playtesting, `devvit playtest` requires a small test subreddit you mod
 
 ### Content pipeline
 - `src/server/movies_all.json` is the canonical source of truth: **1004 unique movies** (deduped by hash; duplicate entries merged into `clues` arrays with alternate cryptic descriptions).
-- `posterhints/` holds the 1024×1024 source poster hints — every movie must have a matching `<normalized-name>.jpg`; `scripts/validate_content.py` enforces 1:1 coverage.
+- `assets/posterhints/` holds the 1024×1024 source poster hints — every movie must have a matching `<normalized-name>.jpg`; `scripts/validate_content.py` enforces 1:1 coverage. `assets/artifacts/` holds local UI backup art (gifs/pngs).
 - `src/server/data/mascot-pairs.json` maps each kernel mascot filename to its matching popcorn mascot; `src/server/data/movie-mascots.json` assigns every movie a kernel mascot.
 - `scripts/build_content.py` writes `src/server/data/movies.json` (runtime data with emoji), `src/client/public/posters/*.webp` (square poster hints), `src/client/public/pixellated/*.webp` (correct-reveal landscape art from `assets/pixellated/`), and trimmed/compressed mascot WebPs + `mascot-assets.json` so the app bundle stays under Devvit's 32 MB cap.
-- Originals in `assets/`, `posterhints/`, and `mascots/` are excluded from the app review source archive via `sourceIgnores`. Movie data JSON, posters, and mascots are also gitignored and local-only — run `.venv/bin/python scripts/build_content.py` after restoring the original content files.
+- Originals under `assets/` (posterhints, pixellated/unpixellated art, mascots, artifacts) are excluded from the app review source archive via `sourceIgnores` and are gitignored/local-only. Run `.venv/bin/python scripts/build_content.py` after restoring the content files.
 
 ### Fetch Domains
 The following domain is requested for this app:

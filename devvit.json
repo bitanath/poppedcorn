@@ -39,8 +39,6 @@
   },
   "sourceIgnores": [
     "assets/",
-    "posterhints/",
-    "mascots/",
     ".venv/",
     "dist/"
   ],

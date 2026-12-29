@@ -530,11 +530,11 @@ export function GameScreen(props: GameScreenProps) {
           onClick={() => void handleTime()}
         >
           <img
-            src="/lightbulb.gif"
+            src="/croppedbulb.gif"
             alt=""
             draggable={false}
             style={{
-              height: 28,
+              height: 36,
               width: 'auto',
               objectFit: 'contain',
               imageRendering: 'pixelated',

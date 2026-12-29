@@ -59,7 +59,7 @@ export function ResultScreen(props: ResultScreenProps) {
       {correct && solution ? (
         <PixelPanel tone="dark" padding="medium" fullWidth>
           <VStack gap="small" alignment="center middle" width="100%">
-            <PixelFrame width="100%" innerStyle={{ padding: 0, background: '#000' }}>
+            <PixelFrame animated width="100%" innerStyle={{ padding: 0, background: '#000' }}>
               <PixelImage
                 src={solution.pixellated}
                 alt={solution.name}

@@ -6,8 +6,10 @@ Run with the project-local venv:
 
 Reads:
   - src/server/movies_all.json   (source of truth, full metadata)
-  - posterhints/*.jpg            (1024x1024 poster hints)
-  - assets/                      (selected UI art)
+  - assets/posterhints/*.jpg     (1024x1024 poster hints)
+  - assets/pixellated/*.png      (correct-reveal landscape art)
+  - assets/mascots/{kernel,popcorn}
+  - assets/artifacts/ and assets/ (selected UI art)
 
 Writes:
   - src/server/movies_all.json   (canonical, deduped by hash -> 1004 movies)
@@ -30,15 +32,16 @@ RUNTIME_MOVIES_PATH = ROOT / "src/server/data/movies.json"
 PAIRS_PATH = ROOT / "src/server/data/mascot-pairs.json"
 MOVIE_MASCOTS_PATH = ROOT / "src/server/data/movie-mascots.json"
 MASCOT_ASSETS_PATH = ROOT / "src/server/data/mascot-assets.json"
-MASCOT_KERNEL_SRC = ROOT / "mascots/kernel"
-MASCOT_POPCORN_SRC = ROOT / "mascots/popcorn"
+MASCOT_KERNEL_SRC = ROOT / "assets/mascots/kernel"
+MASCOT_POPCORN_SRC = ROOT / "assets/mascots/popcorn"
 MASCOT_OUT = ROOT / "src/client/public/mascots"
 MASCOT_HEIGHT = 128
-POSTER_SRC = ROOT / "posterhints"
+POSTER_SRC = ROOT / "assets/posterhints"
 POSTER_OUT = ROOT / "src/client/public/posters"
 PIXELLATED_SRC = ROOT / "assets/pixellated"
 PIXELLATED_OUT = ROOT / "src/client/public/pixellated"
 ASSETS_SRC = ROOT / "assets"
+ARTIFACTS_SRC = ASSETS_SRC / "artifacts"
 PUBLIC_OUT = ROOT / "src/client/public"
 
 POSTER_SIZE = 512
@@ -208,10 +211,14 @@ def main() -> None:
             f"Missing pixellated art for {len(missing_pixellated)} movies: {missing_pixellated[:10]}"
         )
 
-    # Copy selected UI art.
+    # Copy selected UI art from assets/artifacts/ (or legacy assets/ root).
     for name in UI_ASSETS:
-        src = ASSETS_SRC / name
-        if src.exists():
+        candidates = [ARTIFACTS_SRC / name, ASSETS_SRC / name]
+        src = next((path for path in candidates if path.exists()), None)
+        if src is None and ARTIFACTS_SRC.exists():
+            matches = sorted(ARTIFACTS_SRC.rglob(name))
+            src = matches[0] if matches else None
+        if src is not None:
             shutil.copy2(src, PUBLIC_OUT / name)
 
     build_mascots()
