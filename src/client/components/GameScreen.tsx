@@ -27,6 +27,7 @@ interface GameScreenProps {
   initialRound: RoundData;
   loggedIn: boolean;
   onFinish: (result: SubmitResponse) => void;
+  onSkip: () => void;
   onPowerups: (counts: PowerupCounts) => void;
   onHome: () => void;
   onLeaderboard: () => void;
@@ -64,7 +65,8 @@ const powerupBtnStyles = cva({
 });
 
 export function GameScreen(props: GameScreenProps) {
-  const { initialRound, loggedIn, onFinish, onPowerups, onHome, onLeaderboard, onLogin } = props;
+  const { initialRound, loggedIn, onFinish, onSkip, onPowerups, onHome, onLeaderboard, onLogin } =
+    props;
   const roundId = initialRound.roundId;
 
   const [round, setRound] = useState<RoundData>(initialRound);
@@ -341,12 +343,11 @@ export function GameScreen(props: GameScreenProps) {
     if (busyRef.current || revealingRef.current || finishedRef.current) return;
     setBusyBoth(true);
     try {
-      const res = await gameApi.giveup(roundId);
+      await gameApi.giveup(roundId);
       finishedRef.current = true;
-      if (!deliveredRef.current) {
-        deliveredRef.current = true;
-        onFinish(res);
-      }
+      deliveredRef.current = true;
+      pendingResultRef.current = null;
+      onSkip();
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Could not skip round');
     } finally {

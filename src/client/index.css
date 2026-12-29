@@ -163,6 +163,76 @@
   outline: none;
 }
 
+/* ---------- Daily clue emoji slot machine ---------- */
+.pc-slot-machine {
+  position: relative;
+  width: min(230px, 88%);
+  margin: 0 auto;
+  padding: 12px 10px;
+  background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 55%, #570606 100%);
+  border: 3px solid #ffd5c6;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.65), inset 0 0 0 2px #3d0a0a;
+  box-sizing: border-box;
+}
+
+.pc-slot-lights {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.pc-slot-lights-top {
+  top: 3px;
+}
+
+.pc-slot-lights-bottom {
+  bottom: 3px;
+}
+
+.pc-slot-bulb {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffc857;
+  border: 1px solid #7a4a00;
+  box-sizing: border-box;
+}
+
+.pc-slot-reels {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.pc-slot-reel {
+  position: relative;
+  height: 38px;
+  overflow: hidden;
+  background: #fff6e5;
+  border: 2px solid #ffc857;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.18);
+  box-sizing: border-box;
+}
+
+.pc-slot-strip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+.pc-slot-emoji {
+  height: 34px;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  line-height: 1;
+}
+
 .pc-grid-cell:disabled {
   cursor: default;
 }

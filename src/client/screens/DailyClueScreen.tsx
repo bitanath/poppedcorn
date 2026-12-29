@@ -1,5 +1,7 @@
+import { useEffect, useRef } from 'react';
 import { context, requestExpandedMode } from '@devvit/web/client';
 import type { MouseEvent } from 'react';
+import gsap from 'gsap';
 import { PixelButton, PixelFrame, PixelParagraph, VStack, assetUrls } from '../ui';
 
 interface DailyPostData {
@@ -9,6 +11,11 @@ interface DailyPostData {
   dailyMovieHash?: string | undefined;
   dailyDate?: string | undefined;
 }
+
+const REEL_ITEM_HEIGHT = 34;
+const REEL_COPIES = 3;
+const SPIN_LOOPS = 2;
+const BULB_COUNT = 8;
 
 function readDailyPostData(): DailyPostData {
   const raw = context.postData as Record<string, unknown> | undefined;
@@ -26,12 +33,90 @@ function readDailyPostData(): DailyPostData {
   };
 }
 
+function parseEmojiReels(raw: string | string[] | undefined): string[] {
+  let list: string[] = [];
+  if (Array.isArray(raw)) {
+    list = raw.filter((item): item is string => typeof item === 'string' && item.length > 0);
+  } else if (typeof raw === 'string') {
+    list = raw.trim().split(/\s+/).filter(Boolean);
+  }
+  if (list.length === 0) return [];
+  return Array.from({ length: 4 }, (_, index) => list[index % list.length]!);
+}
+
+function SlotMachine({ emojis }: { emojis: string[] }) {
+  const stripsRef = useRef<Array<HTMLDivElement | null>>([]);
+
+  useEffect(() => {
+    const strips = stripsRef.current.filter((strip): strip is HTMLDivElement => Boolean(strip));
+    if (strips.length === 0 || emojis.length === 0) return;
+
+    const count = emojis.length;
+    const tweens: gsap.core.Tween[] = [];
+    strips.forEach((strip, reelIndex) => {
+      const finalIndex = reelIndex % count;
+      const targetY = -(SPIN_LOOPS * count + finalIndex) * REEL_ITEM_HEIGHT;
+      gsap.set(strip, { y: 0 });
+      tweens.push(
+        gsap.to(strip, {
+          y: targetY,
+          duration: 1.4 + reelIndex * 0.16,
+          delay: 0.12 + reelIndex * 0.08,
+          ease: 'power3.out',
+          force3D: true,
+        })
+      );
+    });
+
+    return () => {
+      for (const tween of tweens) tween.kill();
+    };
+  }, [emojis]);
+
+  if (emojis.length === 0) return null;
+
+  const bulbs = Array.from({ length: BULB_COUNT }, (_, index) => (
+    <span key={index} className="pc-slot-bulb" />
+  ));
+
+  return (
+    <div
+      className="pc-slot-machine"
+      role="img"
+      aria-label={`Emoji hints: ${emojis.join(' ')}`}
+    >
+      <div className="pc-slot-lights pc-slot-lights-top" aria-hidden="true">
+        {bulbs}
+      </div>
+      <div className="pc-slot-reels" aria-hidden="true">
+        {emojis.map((_, reelIndex) => (
+          <div key={reelIndex} className="pc-slot-reel">
+            <div
+              ref={(el) => {
+                stripsRef.current[reelIndex] = el;
+              }}
+              className="pc-slot-strip"
+            >
+              {Array.from({ length: REEL_COPIES * emojis.length }, (_, itemIndex) => (
+                <span key={itemIndex} className="pc-slot-emoji">
+                  {emojis[itemIndex % emojis.length]}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="pc-slot-lights pc-slot-lights-bottom" aria-hidden="true">
+        {bulbs}
+      </div>
+    </div>
+  );
+}
+
 export function DailyClueScreen() {
   const data = readDailyPostData();
   const clue = data.dailyClue ?? 'GUESS TODAY\'S MOVIE!';
-  const emoji = Array.isArray(data.dailyEmoji)
-    ? data.dailyEmoji.join(' ')
-    : (data.dailyEmoji ?? '');
+  const emojis = parseEmojiReels(data.dailyEmoji);
 
   const launch = (event: MouseEvent<HTMLButtonElement>) => {
     requestExpandedMode(event.nativeEvent, 'game');
@@ -77,6 +162,7 @@ export function DailyClueScreen() {
         <VStack gap="medium" alignment="center middle" width="100%">
           <PixelFrame animated width="100%">
             <VStack gap="small" alignment="center middle" width="100%">
+              <SlotMachine emojis={emojis} />
               <PixelParagraph
                 text={clue}
                 size={2}
@@ -84,19 +170,6 @@ export function DailyClueScreen() {
                 align="center"
                 maxChars={30}
               />
-              {emoji ? (
-                <div
-                  aria-label="Emoji hints"
-                  style={{
-                    fontSize: 26,
-                    lineHeight: 1.25,
-                    letterSpacing: 4,
-                    textAlign: 'center',
-                  }}
-                >
-                  {emoji}
-                </div>
-              ) : null}
             </VStack>
           </PixelFrame>
           <PixelButton appearance="primary" size="md" icon="popcorn" onPress={launch}>

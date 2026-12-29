@@ -63,11 +63,11 @@ export function RoundTimer({
               style={{ display: 'inline-block', transformOrigin: '50% 50%' }}
             >
               <PixelText size={4} color={urgent ? palette.danger : palette.cream}>
-                {`${Math.ceil(secondsLeft)}S`}
+                {`${Math.ceil(secondsLeft)}`}
               </PixelText>
             </span>
             <PixelText size={1} color={palette.creamDim}>
-              TIME LEFT
+              TIME LEFT (SECONDS)
             </PixelText>
           </HStack>
           {expired ? (

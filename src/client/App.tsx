@@ -201,6 +201,7 @@ export function App() {
           initialRound={round}
           loggedIn={loggedIn}
           onFinish={handleFinish}
+          onSkip={() => void startRound(undefined)}
           onPowerups={handlePowerups}
           onHome={() => setView('home')}
           onLeaderboard={() => setView('leaderboard')}

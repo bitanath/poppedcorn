@@ -219,7 +219,7 @@ export function LeaderboardScreen({ onBack }: LeaderboardScreenProps) {
         <PixelButton appearance="media" size="sm" onPress={onBack}>
           Back Home
         </PixelButton>
-        <PixelButton appearance="primary" size="sm" onPress={refresh}>
+        <PixelButton appearance="primary" size="sm" icon="mcg" onPress={refresh}>
           Refresh Leaderboard
         </PixelButton>
       </HStack>
