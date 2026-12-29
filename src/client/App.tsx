@@ -25,6 +25,8 @@ import {
 
 type View = 'home' | 'play' | 'result' | 'leaderboard';
 
+const MAX_SKIPS_BEFORE_HOME = 5;
+
 interface DeepLinkInfo {
   hash: string;
   dailyDate: string | null;
@@ -81,6 +83,7 @@ export function App() {
   const [fatal, setFatal] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const skipCountRef = useRef(0);
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -148,6 +151,18 @@ export function App() {
     setProfile((prev) => (prev ? { ...prev, powerups: counts } : prev));
   }, []);
 
+  const handleSkip = useCallback(() => {
+    skipCountRef.current += 1;
+    if (skipCountRef.current >= MAX_SKIPS_BEFORE_HOME) {
+      skipCountRef.current = 0;
+      setRound(null);
+      setResult(null);
+      setView('home');
+      return;
+    }
+    void startRound(undefined);
+  }, [startRound]);
+
   const handleLogin = useCallback(() => {
     showLoginPrompt();
   }, []);
@@ -189,7 +204,10 @@ export function App() {
           loggedIn={loggedIn}
           profile={profile}
           busy={busy}
-          onPlay={() => void startRound(undefined)}
+          onPlay={() => {
+            skipCountRef.current = 0;
+            void startRound(undefined);
+          }}
           onLeaderboard={() => setView('leaderboard')}
           onLogin={handleLogin}
         />
@@ -201,9 +219,12 @@ export function App() {
           initialRound={round}
           loggedIn={loggedIn}
           onFinish={handleFinish}
-          onSkip={() => void startRound(undefined)}
+          onSkip={handleSkip}
           onPowerups={handlePowerups}
-          onHome={() => setView('home')}
+          onHome={() => {
+            skipCountRef.current = 0;
+            setView('home');
+          }}
           onLeaderboard={() => setView('leaderboard')}
           onLogin={handleLogin}
         />
@@ -213,7 +234,10 @@ export function App() {
         <ResultScreen
           result={result}
           loggedIn={loggedIn}
-          onNext={() => void startRound(undefined)}
+          onNext={() => {
+            skipCountRef.current = 0;
+            void startRound(undefined);
+          }}
           onLeaderboard={() => setView('leaderboard')}
           onLogin={handleLogin}
         />
@@ -233,12 +257,17 @@ export function App() {
             bottom: 'calc(18px + env(safe-area-inset-bottom))',
             transform: 'translateX(-50%)',
             zIndex: 50,
-            maxWidth: '88vw',
-            width: 'max-content',
+            width: 'min(80vw, 560px)',
           }}
         >
-          <PixelPanel tone="darker" padding="small">
-            <PixelParagraph text={toast} size={1} color={palette.cream} align="center" />
+          <PixelPanel tone="darker" padding="small" fullWidth>
+            <PixelParagraph
+              text={toast}
+              size={1}
+              color={palette.cream}
+              align="center"
+              maxChars={999}
+            />
           </PixelPanel>
         </div>
       ) : null}

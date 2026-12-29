@@ -98,8 +98,8 @@ function wrapHintWords(text: string, size: number, maxWidth: number): string[][]
 
 /**
  * Fits a hint inside the frame's measured inner box: picks the largest pixel
- * size whose wrapped lines fit both width and height, then justifies every
- * multi-word line edge-to-edge inside the padded content area.
+ * size whose wrapped lines fit both width and height, then renders every line
+ * left-aligned with natural word spacing.
  */
 function HintClue({ text }: { text: string }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -154,29 +154,26 @@ function HintClue({ text }: { text: string }) {
         overflow: 'hidden',
       }}
     >
-      {layout?.lines.map((line, lineIndex) => {
-        const stretch = lineIndex === layout.lines.length - 1 && line.length > 1;
-        return (
-          <div
-            key={lineIndex}
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: stretch ? 'space-between' : 'flex-start',
-              columnGap: stretch ? undefined : 7 * layout.size,
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            {line.map((word, wordIndex) => (
-              <PixelText key={wordIndex} size={layout.size} color="#3a0a0a">
-                {word}
-              </PixelText>
-            ))}
-          </div>
-        );
-      })}
+      {layout?.lines.map((line, lineIndex) => (
+        <div
+          key={lineIndex}
+          style={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-start',
+            columnGap: 7 * layout.size,
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+          }}
+        >
+          {line.map((word, wordIndex) => (
+            <PixelText key={wordIndex} size={layout.size} color="#3a0a0a">
+              {word}
+            </PixelText>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -745,7 +742,7 @@ export function GameScreen(props: GameScreenProps) {
           onClick={() => void handleHint()}
         >
           <img
-            src={round.mascot.kernel}
+            src="/croppedbulb.gif"
             alt=""
             draggable={false}
             style={{
@@ -773,7 +770,7 @@ export function GameScreen(props: GameScreenProps) {
           onClick={() => void handleTime()}
         >
           <img
-            src="/croppedbulb.gif"
+            src={round.mascot.kernel}
             alt=""
             draggable={false}
             style={{
@@ -858,12 +855,17 @@ export function GameScreen(props: GameScreenProps) {
             bottom: 'calc(18px + env(safe-area-inset-bottom))',
             transform: 'translateX(-50%)',
             zIndex: 70,
-            maxWidth: '88vw',
-            width: 'max-content',
+            width: 'min(80vw, 560px)',
           }}
         >
-          <PixelPanel tone="darker" padding="small">
-            <PixelParagraph text={message} size={1} color={palette.cream} align="center" />
+          <PixelPanel tone="darker" padding="small" fullWidth>
+            <PixelParagraph
+              text={message}
+              size={1}
+              color={palette.cream}
+              align="center"
+              maxChars={999}
+            />
           </PixelPanel>
         </div>
       ) : null}
