@@ -59,7 +59,7 @@ export function ResultScreen(props: ResultScreenProps) {
       {correct && solution ? (
         <PixelPanel tone="dark" padding="medium" fullWidth>
           <VStack gap="small" alignment="center middle" width="100%">
-            <CabinetFrame className="pc-result-frame">
+            <CabinetFrame className="pc-result-frame" curvedLights>
               <div className="pc-result-window">
                 <PixelImage
                   src={solution.unpixellated}

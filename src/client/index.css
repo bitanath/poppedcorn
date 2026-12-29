@@ -275,22 +275,22 @@
 }
 
 /* ---------- Correct result landscape art ---------- */
+.pc-cabinet-lights-curved {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pc-cabinet-lights-curved .pc-cabinet-bulb {
+  position: absolute;
+}
+
 .pc-result-frame {
   width: 100%;
   margin: 0 auto;
-  border-radius: 6.5% / 15%;
-}
-
-.pc-result-frame .pc-cabinet-lights-top,
-.pc-result-frame .pc-cabinet-lights-bottom {
-  left: 32px;
-  right: 32px;
-}
-
-.pc-result-frame .pc-cabinet-lights-left,
-.pc-result-frame .pc-cabinet-lights-right {
-  top: 30px;
-  bottom: 30px;
+  padding: 2px;
+  /* Circular radius = 0.42 × outer height (outer aspect ≈ 0.331). */
+  border-radius: 13.9% / 42%;
 }
 
 .pc-result-window {
@@ -298,7 +298,7 @@
   width: 100%;
   aspect-ratio: 1280 / 416;
   overflow: hidden;
-  border-radius: 5% / 12%;
+  border-radius: 13.5% / 42%;
   background: transparent;
 }
 
