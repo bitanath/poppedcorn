@@ -278,6 +278,19 @@
 .pc-result-frame {
   width: 100%;
   margin: 0 auto;
+  border-radius: 6.5% / 15%;
+}
+
+.pc-result-frame .pc-cabinet-lights-top,
+.pc-result-frame .pc-cabinet-lights-bottom {
+  left: 32px;
+  right: 32px;
+}
+
+.pc-result-frame .pc-cabinet-lights-left,
+.pc-result-frame .pc-cabinet-lights-right {
+  top: 30px;
+  bottom: 30px;
 }
 
 .pc-result-window {
@@ -285,7 +298,8 @@
   width: 100%;
   aspect-ratio: 1280 / 416;
   overflow: hidden;
-  background: #000000;
+  border-radius: 5% / 12%;
+  background: transparent;
 }
 
 .pc-slot-reels {

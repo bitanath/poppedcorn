@@ -62,18 +62,12 @@ export function ResultScreen(props: ResultScreenProps) {
             <CabinetFrame className="pc-result-frame">
               <div className="pc-result-window">
                 <PixelImage
-                  src={solution.pixellated}
+                  src={solution.unpixellated}
                   alt={solution.name}
                   width="100%"
                   height="100%"
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    transform: 'scale(1.25)',
-                    transformOrigin: 'center',
-                  }}
-                  pixelated
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  pixelated={false}
                 />
               </div>
             </CabinetFrame>

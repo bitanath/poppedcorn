@@ -25,7 +25,7 @@ import {
   MOVIES,
   getMovieByHash,
   movieMascot,
-  moviePixellated,
+  movieUnpixellated,
   moviePoster,
   randomMovie,
 } from './content';
@@ -326,7 +326,7 @@ async function finalizeRound(params: {
     name: movie.name,
     funfact: movie.funfact,
     poster: moviePoster(movie),
-    pixellated: moviePixellated(movie),
+    unpixellated: movieUnpixellated(movie),
     clue: round.clue,
   };
 

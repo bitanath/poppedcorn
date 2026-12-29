@@ -7,7 +7,7 @@ Run with the project-local venv:
 Reads:
   - src/server/movies_all.json   (source of truth, full metadata)
   - assets/posterhints/*.jpg     (1024x1024 poster hints)
-  - assets/pixellated/*.png      (correct-reveal landscape art)
+  - assets/unpixellated/*.png    (correct-reveal landscape art)
   - assets/mascots/{kernel,popcorn}
   - assets/artifacts/ and assets/ (selected UI art)
 
@@ -38,16 +38,16 @@ MASCOT_OUT = ROOT / "src/client/public/mascots"
 MASCOT_HEIGHT = 128
 POSTER_SRC = ROOT / "assets/posterhints"
 POSTER_OUT = ROOT / "src/client/public/posters"
-PIXELLATED_SRC = ROOT / "assets/pixellated"
-PIXELLATED_OUT = ROOT / "src/client/public/pixellated"
+UNPIXELLATED_SRC = ROOT / "assets/unpixellated"
+UNPIXELLATED_OUT = ROOT / "src/client/public/unpixellated"
 ASSETS_SRC = ROOT / "assets"
 ARTIFACTS_SRC = ASSETS_SRC / "artifacts"
 PUBLIC_OUT = ROOT / "src/client/public"
 
 POSTER_SIZE = 512
 POSTER_QUALITY = 62
-PIXELLATED_WIDTH = 560
-PIXELLATED_QUALITY = 55
+UNPIXELLATED_WIDTH = 400
+UNPIXELLATED_QUALITY = 45
 
 UI_ASSETS = [
     "logo.png",
@@ -181,32 +181,26 @@ def main() -> None:
         img.save(out, "WEBP", quality=POSTER_QUALITY, method=4)
         total += out.stat().st_size
 
-    # Compress pixellated landscape art for the correct-reveal scene.
-    PIXELLATED_OUT.mkdir(parents=True, exist_ok=True)
-    for stale in PIXELLATED_OUT.glob("*.webp"):
+    # Compress unpixellated landscape art (alpha preserved) for the correct-reveal scene.
+    UNPIXELLATED_OUT.mkdir(parents=True, exist_ok=True)
+    for stale in UNPIXELLATED_OUT.glob("*.webp"):
         stale.unlink()
-    missing_pixellated: list[str] = []
-    total_pixellated = 0
+    missing_unpixellated: list[str] = []
+    total_unpixellated = 0
     for movie in canonical:
-        src = PIXELLATED_SRC / f"{norm(movie['name'])}.png"
+        src = UNPIXELLATED_SRC / f"{norm(movie['name'])}.png"
         if not src.exists():
-            missing_pixellated.append(movie["name"])
+            missing_unpixellated.append(movie["name"])
             continue
-        img = Image.open(src)
-        height = max(1, round(img.height * PIXELLATED_WIDTH / img.width))
-        has_alpha = "A" in img.getbands()
-        img = img.convert("RGBA" if has_alpha else "RGB")
-        img = img.resize((PIXELLATED_WIDTH, height), Image.LANCZOS)
-        if has_alpha:
-            flat = Image.new("RGB", img.size, (0, 0, 0))
-            flat.paste(img, mask=img.getchannel("A"))
-            img = flat
-        out = PIXELLATED_OUT / f"{norm(movie['name'])}.webp"
-        img.save(out, "WEBP", quality=PIXELLATED_QUALITY, method=4)
-        total_pixellated += out.stat().st_size
-    if missing_pixellated:
+        img = Image.open(src).convert("RGBA")
+        height = max(1, round(img.height * UNPIXELLATED_WIDTH / img.width))
+        img = img.resize((UNPIXELLATED_WIDTH, height), Image.LANCZOS)
+        out = UNPIXELLATED_OUT / f"{norm(movie['name'])}.webp"
+        img.save(out, "WEBP", quality=UNPIXELLATED_QUALITY, method=4)
+        total_unpixellated += out.stat().st_size
+    if missing_unpixellated:
         raise SystemExit(
-            f"Missing pixellated art for {len(missing_pixellated)} movies: {missing_pixellated[:10]}"
+            f"Missing unpixellated art for {len(missing_unpixellated)} movies: {missing_unpixellated[:10]}"
         )
 
     # Copy selected UI art from assets/artifacts/ (or legacy assets/ root).
@@ -225,7 +219,7 @@ def main() -> None:
     print(f"Runtime movies JSON: {RUNTIME_MOVIES_PATH.stat().st_size / 1024:.0f} KB")
     print(f"Poster webp: {len(canonical)} files, {total / 1e6:.1f} MB")
     print(
-        f"Pixellated webp: {len(canonical)} files, {total_pixellated / 1e6:.1f} MB"
+        f"Unpixellated webp: {len(canonical)} files, {total_unpixellated / 1e6:.1f} MB"
     )
 
 

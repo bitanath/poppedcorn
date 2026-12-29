@@ -12,7 +12,7 @@ A Devvit Web game for **r/poppedcorn**: guess the movie from a pixelated poster 
 - Level up from XP; each level-up grants +1 Time powerup (in addition to +1 of each on every correct guess).
 - Climb the **leaderboard** (top 10 + your rank + real Reddit Snoomojis).
 - **Daily puzzle**: a scheduled cronjob posts a native subreddit text post containing ONLY a cryptic clue (one of the movie's 4 Gemini-generated hints or the original, rotated daily) + emoji hints + a link that opens the game on that exact movie (Devvit `devvitshare` deep link + postData fallback). The launched round reuses that exact daily clue when available; a correct daily solve posts a congratulatory comment (e.g. `u/name guessed it right in just 12 seconds!`), optionally phrased by Gemini when quota allows.
-- **Correct result screen**: plays the kernel→popcorn pop, then shows the pixellated landscape art filling the marquee frame, the movie title, the cryptic clue and its actual fun fact; only Leaderboard (left, rotating trophy gif) and Next Movie (right) buttons are shown.
+- **Correct result screen**: plays the kernel→popcorn pop, then shows the unpixellated landscape art inside a rounded dark-red lit cabinet frame, the movie title, the cryptic clue and its actual fun fact; only Leaderboard (left, rotating trophy gif) and Next Movie (right) buttons are shown.
 - Logged-in players cycle through unseen movies (no repeats until all 1,004 are shown).
 
 Playing logged out works; sign in to save progress, powerups and leaderboard scores.
@@ -62,7 +62,7 @@ For local playtesting, `devvit playtest` requires a small test subreddit you mod
 - `src/server/movies_all.json` is the canonical source of truth: **1004 unique movies** (deduped by hash; duplicate entries merged into `clues` arrays with alternate cryptic descriptions).
 - `assets/posterhints/` holds the 1024×1024 source poster hints — every movie must have a matching `<normalized-name>.jpg`; `scripts/validate_content.py` enforces 1:1 coverage. `assets/artifacts/` holds local UI backup art (gifs/pngs).
 - `src/server/data/mascot-pairs.json` maps each kernel mascot filename to its matching popcorn mascot; `src/server/data/movie-mascots.json` assigns every movie a kernel mascot.
-- `scripts/build_content.py` writes `src/server/data/movies.json` (runtime data with emoji), `src/client/public/posters/*.webp` (square poster hints), `src/client/public/pixellated/*.webp` (correct-reveal landscape art from `assets/pixellated/`), and trimmed/compressed mascot WebPs + `mascot-assets.json` so the app bundle stays under Devvit's 32 MB cap.
+- `scripts/build_content.py` writes `src/server/data/movies.json` (runtime data with emoji), `src/client/public/posters/*.webp` (square poster hints), `src/client/public/unpixellated/*.webp` (correct-reveal landscape art from `assets/unpixellated/`, alpha preserved), and trimmed/compressed mascot WebPs + `mascot-assets.json` so the app bundle stays under Devvit's 32 MB cap.
 - Originals under `assets/` (posterhints, pixellated/unpixellated art, mascots, artifacts) are excluded from the app review source archive via `sourceIgnores` and are gitignored/local-only. Run `.venv/bin/python scripts/build_content.py` after restoring the content files.
 
 ### Fetch Domains
