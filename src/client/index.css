@@ -194,13 +194,10 @@
 /* ---------- Daily clue emoji slot machine ---------- */
 .pc-slot-machine {
   position: relative;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  width: 216px;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 12px;
   background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 55%, #570606 100%);
   border: 0;
   box-shadow: inset 0 0 0 2px #3d0a0a;
@@ -209,19 +206,39 @@
 
 .pc-slot-lights {
   position: absolute;
-  left: 5px;
-  right: 5px;
   display: flex;
   justify-content: space-between;
   pointer-events: none;
 }
 
+.pc-slot-lights-top,
+.pc-slot-lights-bottom {
+  left: 10px;
+  right: 10px;
+}
+
 .pc-slot-lights-top {
-  top: 2px;
+  top: 3px;
 }
 
 .pc-slot-lights-bottom {
-  bottom: 2px;
+  bottom: 3px;
+}
+
+.pc-slot-lights-left,
+.pc-slot-lights-right {
+  top: 16px;
+  bottom: 16px;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pc-slot-lights-left {
+  left: 3px;
+}
+
+.pc-slot-lights-right {
+  right: 3px;
 }
 
 .pc-slot-bulb {
@@ -231,6 +248,26 @@
   background: #ffc857;
   border: 1px solid #7a4a00;
   box-sizing: border-box;
+  animation-name: pc-slot-bulb-pulse;
+  animation-timing-function: steps(1, end);
+  animation-iteration-count: infinite;
+}
+
+@keyframes pc-slot-bulb-pulse {
+  0%,
+  7% {
+    background: #fffbd0;
+    border-color: #fff3a6;
+    box-shadow: 0 0 5px rgba(255, 236, 150, 0.95);
+    transform: scale(1.25);
+  }
+  8%,
+  100% {
+    background: #ffc857;
+    border-color: #7a4a00;
+    box-shadow: none;
+    transform: scale(1);
+  }
 }
 
 .pc-slot-reels {
